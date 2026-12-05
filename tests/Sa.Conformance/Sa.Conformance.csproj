@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs the pure core (rules only, no model) over the text corpus and compares the result with
+       the committed golden file. Built for .NET Framework 4.8 (what Office loads) and for the
+       host's runtime: both must give exactly the same detections and placeholders. -->
+  <Import Project="..\..\src\Directory.Build.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net48;$(SaNet)</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Cloakwing.Conformance</RootNamespace>
+    <AssemblyName>Sa.Conformance</AssemblyName>
+    <SaRulesOnly>true</SaRulesOnly>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Sa.Core\Sa.Core.csproj" />
+  </ItemGroup>
+  <Import Project="..\..\src\RuntimeAssets.props" />
+</Project>

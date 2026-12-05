@@ -1,0 +1,221 @@
+# GxP / lab identifiers (GLP/GMP/GCP), SOP details, and confidential corporate content.
+# Schema: docs/02-rule-pack-schema.md (schema_version 1)
+schema_version: 1
+pack_id: com.secureautomation.gxp-baseline
+pack_version: 1.2.0
+name: "GxP baseline"
+description: "Sample/accession/lot/protocol/study/instrument/deviation/SOP identifiers plus confidential corporate terms."
+min_engine_version: 1.0.0
+locales: [en-US]
+
+dictionaries:
+  - id: sponsor_names
+    name: "Sponsor / client names"
+    path: dict/sponsors.txt
+    case_sensitive: false
+    match: word_boundary
+    entity_type: SPONSOR
+    category: org_dictionary
+
+  - id: project_codenames
+    name: "Project / compound code names"
+    path: dict/codenames.txt
+    case_sensitive: true
+    match: word_boundary
+    entity_type: PROJECT
+    category: org_dictionary
+
+  - id: site_names
+    name: "Clinical / manufacturing site names"
+    path: dict/sites.txt
+    case_sensitive: false
+    match: word_boundary
+    entity_type: SITE
+    category: org_dictionary
+
+  - id: product_names
+    name: "Internal product names"
+    path: dict/products.txt
+    case_sensitive: false
+    match: word_boundary
+    entity_type: PRODUCT
+    category: org_dictionary
+
+detectors:
+  - id: sample_id
+    entity_type: SAMPLE_ID
+    category: gxp
+    source: regex
+    priority: 90
+    confidence: 0.96
+    description: "Sample / specimen ID"
+    regex:
+      patterns:
+        - '\bSMP[-\s]?\d{4,8}\b'
+    context:
+      require: ["sample", "specimen", "sample id", "specimen id"]
+      window_before: 24
+      window_after: 8
+      mode: boost_or_require
+      boost: 0.02
+    ocr_tolerant:
+      enabled: true
+      allow_broken_whitespace: true
+    policy:
+      auto_approve: true
+      mask_style: token
+      mask_format: "[SAMPLE_{n}]"
+
+  - id: accession_number
+    entity_type: ACCESSION
+    category: gxp
+    source: regex
+    priority: 88
+    confidence: 0.96
+    description: "Accession number"
+    regex:
+      patterns:
+        - '\bACC\d{6,10}\b'
+    ocr_tolerant:
+      enabled: true
+      allow_broken_whitespace: true
+    policy:
+      auto_approve: true
+      mask_style: token
+      mask_format: "[ACC_{n}]"
+
+  - id: lot_batch
+    entity_type: LOT_NUMBER
+    category: gxp
+    source: regex
+    priority: 85
+    confidence: 0.90
+    description: "Lot / batch number"
+    regex:
+      patterns:
+        - '(?<![\w-])(?=[A-Z0-9]*\d)[A-Z0-9]{4,12}(?![\w-])'
+      validators: [not_all_same_digit]
+    context:
+      require: ["lot#", "lot #", "lot no", "batch", "batch #", "batch no"]
+      window_before: 12
+      window_after: 6
+      mode: require
+    ocr_tolerant:
+      enabled: true
+      allow_broken_whitespace: true
+    policy:
+      auto_approve: true
+      mask_style: token
+      mask_format: "[LOT_{n}]"
+
+  - id: protocol_number
+    entity_type: PROTOCOL
+    category: gxp
+    source: regex
+    priority: 86
+    confidence: 0.96
+    description: "Protocol number"
+    regex:
+      patterns:
+        - '\bPROT[-\s]?\d{3,6}(?:\.\d{1,2})?\b'
+    ocr_tolerant:
+      enabled: true
+      allow_broken_whitespace: true
+    policy:
+      auto_approve: true
+      mask_style: token
+      mask_format: "[PROTOCOL_{n}]"
+
+  - id: study_id
+    entity_type: STUDY_ID
+    category: gxp
+    source: regex
+    priority: 86
+    confidence: 0.94
+    description: "Study / trial ID (requires an ID with digits — 'study group'/'study design' are not IDs)"
+    regex:
+      patterns:
+        - '\b(?:study|trial|investigation)[-\s]?[A-Z0-9-]{2,16}\d[A-Z0-9-]*\b'
+      flags: [ignorecase]
+    policy:
+      auto_approve: true
+      mask_style: token
+      mask_format: "[STUDY_{n}]"
+
+  - id: instrument_id
+    entity_type: INSTRUMENT
+    category: gxp
+    source: regex
+    priority: 70
+    confidence: 0.90
+    description: "Instrument ID (LC/GC/HPLC/MS)"
+    regex:
+      patterns:
+        - '\b(?:LC|GC|HPLC|MS)[-\s]?\d{2,6}\b'
+    ocr_tolerant:
+      enabled: true
+      allow_broken_whitespace: true
+    policy:
+      auto_approve: true
+      mask_style: token
+      mask_format: "[INST_{n}]"
+
+  - id: deviation_capa
+    entity_type: DEVIATION_CAPA
+    category: gxp
+    source: regex
+    priority: 80
+    confidence: 0.92
+    description: "Deviation / CAPA number"
+    regex:
+      patterns:
+        - '\b(?:DEV|CAPA)(?:[- ]?\d{2,8})+\b'
+    policy:
+      auto_approve: true
+      mask_style: token
+      mask_format: "[DEV_CAPA_{n}]"
+
+  - id: sop_number
+    entity_type: SOP
+    category: gxp
+    source: regex
+    priority: 82
+    confidence: 0.93
+    description: "SOP number"
+    regex:
+      patterns:
+        - '\bSOP[-\s]?\d{3,5}(?:\.\d{1,2})?\b'
+    ocr_tolerant:
+      enabled: true
+      allow_broken_whitespace: true
+    policy:
+      auto_approve: true
+      mask_style: token
+      mask_format: "[SOP_{n}]"
+
+  - id: employee_names
+    entity_type: PERSON
+    category: confidential
+    source: dictionary
+    dictionary: null   # placeholder; wired to the employee directory dictionary in the admin console
+    priority: 60
+    confidence: 0.85
+    policy:
+      auto_approve: false
+      mask_style: token
+      mask_format: "[PERSON_{n}]"
+
+entity_types:
+  - { type: SAMPLE_ID, label: "Sample ID", category: GxP, risk: medium }
+  - { type: ACCESSION, label: "Accession Number", category: GxP, risk: medium }
+  - { type: LOT_NUMBER, label: "Lot / Batch Number", category: GxP, risk: medium }
+  - { type: PROTOCOL, label: "Protocol Number", category: GxP, risk: medium }
+  - { type: STUDY_ID, label: "Study / Trial ID", category: GxP, risk: medium }
+  - { type: INSTRUMENT, label: "Instrument ID", category: GxP, risk: low }
+  - { type: DEVIATION_CAPA, label: "Deviation / CAPA Number", category: GxP, risk: medium }
+  - { type: SOP, label: "SOP Number", category: GxP, risk: low }
+  - { type: SPONSOR, label: "Sponsor / Client", category: Confidential, risk: high }
+  - { type: PROJECT, label: "Project Code Name", category: Confidential, risk: high }
+  - { type: SITE, label: "Site Name", category: Confidential, risk: high }
+  - { type: PRODUCT, label: "Product Name", category: Confidential, risk: high }
+  - { type: PERSON, label: "Person Name", category: Confidential, risk: high }

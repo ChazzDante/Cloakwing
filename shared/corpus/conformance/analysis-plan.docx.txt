@@ -1,0 +1,203 @@
+Example Biotherapeutics Inc.
+(mock sponsor header - synthetic sample document)
+STATISTICAL ANALYSIS PLAN
+DRAFT
+A Phase 2, Randomized, Double-Blind, Placebo-Controlled, Multicenter Study to Evaluate the Efficacy, Safety, and Pharmacokinetics of INBA109203 in Adults With Previously Treated Advanced Solid Tumors
+Sponsor
+Example Biotherapeutics Inc. (mock document - not issued by any real company)
+Sponsor Address
+100 Example Way, Fairmont Heights, CA 90000-0001, USA
+Protocol Number
+20260417
+Investigational Product
+INBA109203
+IND Number
+000000 (placeholder)
+Development Phase
+Phase 2
+SAP Version
+Draft 0.3
+SAP Date
+13 November 2026
+Based on Protocol
+Amendment 2, dated 18 August 2026
+Coordinating Principal Investigator
+Dr. Eleanor M. Vasquez, MD, PhD
+PI Institution
+Harborview Clinical Research Institute
+PI Address
+4200 Marlowe Avenue, Suite 610, Brookhaven, CA 90000
+PI Phone / Email
+(555) 010-4471 / evasquez@harborview-cri.example.org
+Medical License (mock)
+CA G-000000
+Study Statistician
+Jonah F. Whitcombe, PhD - Global Biostatistical Science
+Statistician Contact
+(555) 010-7752 / jwhitcombe@sponsor.example.com
+Medical Monitor
+Dr. Beatrix L. Okonkwo-Hale, MD - Global Development
+Medical Monitor Contact
+(555) 010-9914 / bokonkwohale@sponsor.example.com
+
+CONFIDENTIAL. This document contains (mock) proprietary information. It is a synthetic sample created for testing and training purposes only. It was not authored, reviewed, or issued by any real company. The compound INBA109203, the study, and all individuals, institutions, and contact details named herein are fictitious.
+
+Signature Page
+By signing below, the signatories confirm that they have reviewed this Statistical Analysis Plan. (Unsigned - draft.)
+Role
+Name
+Signature
+Date
+Study Statistician
+Jonah F. Whitcombe, PhD
+
+
+Medical Monitor
+Dr. Beatrix L. Okonkwo-Hale, MD
+
+
+Coordinating Principal Investigator
+Dr. Eleanor M. Vasquez, MD, PhD
+
+
+Head of Biostatistics (TA)
+Dr. Simone A. Verhoeven, PhD
+
+
+
+Document History
+Version
+Date
+Author
+Summary of Changes
+Draft 0.1
+02 Sep 2026
+J. Whitcombe
+Initial draft
+Draft 0.2
+09 Oct 2026
+J. Whitcombe
+Added interim futility analysis; clarified censoring rules
+Draft 0.3
+13 Nov 2026
+J. Whitcombe
+Incorporated PI and medical monitor comments; updated TLF shells
+
+
+1. Introduction
+This Statistical Analysis Plan (SAP) describes the planned analyses for Study 20260417, a Phase 2 study of INBA109203, an investigational fully human monoclonal antibody administered by subcutaneous injection. The SAP elaborates on the statistical methods outlined in the protocol and will be finalized and approved before database lock and unblinding. Any deviation from the analyses described here will be documented in the clinical study report.
+This document is a DRAFT circulated for review. Content is subject to change.
+2. Study Objectives and Endpoints
+Primary objective: to evaluate the efficacy of INBA109203 compared with placebo as measured by progression-free survival (PFS) per RECIST v1.1 as assessed by blinded independent central review (BICR).
+Key secondary objectives: objective response rate (ORR), duration of response (DOR), overall survival (OS), and the safety and tolerability profile.
+Other secondary objectives: characterization of the pharmacokinetics (PK) of INBA109203, incidence of anti-drug antibodies (ADA), and change from baseline in patient-reported outcomes (EORTC QLQ-C30).
+3. Study Design
+Approximately 180 subjects will be randomized 1:1:1 to INBA109203 140 mg every 2 weeks (Q2W), INBA109203 280 mg every 4 weeks (Q4W), or matching placebo Q2W. Randomization is stratified by ECOG performance status (0 vs 1-2) and disease stage (IIIB vs IV). Treatment continues until disease progression, unacceptable toxicity, or withdrawal of consent. Tumor assessments occur every 8 weeks.
+The study is conducted at 4 investigative sites in the United States. Site and investigator details are listed in Appendix A.
+4. Sample Size Determination
+The study is sized on the comparison of pooled active arms versus placebo for PFS. Assuming a median PFS of 4.0 months for placebo and a hazard ratio of 0.60, 132 PFS events provide approximately 80% power at a one-sided significance level of 0.025 using a stratified log-rank test. Allowing for approximately 10% dropout and an 18-month accrual period, 180 randomized subjects are planned.
+5. Analysis Sets
+Full Analysis Set (FAS): all randomized subjects, analyzed according to randomized treatment (intent-to-treat).
+Safety Analysis Set (SAS): all subjects who receive at least one dose of investigational product, analyzed according to treatment actually received.
+PK Analysis Set: all subjects in the SAS with at least one quantifiable post-dose INBA109203 serum concentration.
+Per Protocol Set (PPS): subjects in the FAS without important protocol deviations affecting the primary endpoint.
+6. Statistical Methods
+6.1 General considerations. Continuous variables will be summarized by n, mean, standard deviation, median, Q1, Q3, minimum, and maximum. Categorical variables will be summarized by counts and percentages. All analyses will be performed using SAS version 9.4 or later.
+6.2 Primary analysis. PFS will be compared between pooled active treatment and placebo using a log-rank test stratified by the randomization factors. The hazard ratio and two-sided 95% confidence interval will be estimated from a stratified Cox proportional hazards model. Kaplan-Meier estimates of median PFS and landmark rates at 6 and 12 months will be presented by arm.
+6.3 Secondary efficacy analyses. ORR will be compared using a Cochran-Mantel-Haenszel test with Clopper-Pearson 95% confidence intervals. DOR and OS will be summarized with Kaplan-Meier methods. A hierarchical testing procedure (PFS, then ORR, then OS) will control the family-wise type I error rate.
+6.4 Handling of missing data. Subjects without a documented PFS event will be censored at the date of the last adequate tumor assessment. Subjects with no post-baseline assessment will be censored at randomization. Sensitivity analyses will assess the impact of alternative censoring rules and of new anti-cancer therapy.
+6.5 Subgroup analyses. PFS will be examined within subgroups defined by age (<65 vs >=65 years), sex, ECOG status, disease stage, and number of prior lines of therapy, and displayed in a forest plot.
+7. Safety Analyses
+Treatment-emergent adverse events (TEAEs) will be coded using MedDRA and graded per CTCAE v5.0. Summaries will include all TEAEs, grade >=3 TEAEs, serious adverse events, events leading to discontinuation of investigational product, and fatal events. Events of interest include injection site reactions, hypocalcaemia, hepatotoxicity, and pneumonitis.
+Laboratory parameters will be summarized by visit, with shift tables from baseline to worst post-baseline CTCAE grade. Vital signs, ECG parameters (including QTcF), and exposure will be summarized descriptively.
+8. Pharmacokinetic and Immunogenicity Analyses
+Serum concentrations of INBA109203 will be summarized by nominal time point and dose regimen. Trough concentrations (Ctrough) at steady state will be compared between regimens. The incidence of binding and neutralizing ADA will be tabulated, and the effect of ADA on exposure and safety will be explored.
+9. Interim Analysis and Data Monitoring
+One interim analysis for futility is planned when approximately 50% of PFS events (66 events) have occurred. A non-binding futility boundary based on conditional power below 15% will be applied. An independent Data Monitoring Committee (DMC) will review unblinded safety data approximately every 6 months. The data cut-off for the first DMC review is 30 October 2026 (Transfer ID DTX-2026-11-00482).
+10. Changes From Protocol-Specified Analyses
+None at the time of this draft.
+11. Planned Tables, Listings, and Figures
+Number
+Title
+Analysis Set
+Table 14.1.1
+Subject Disposition
+FAS
+Table 14.1.2
+Demographics and Baseline Characteristics
+FAS
+Table 14.2.1
+Progression-Free Survival per BICR
+FAS
+Table 14.2.2
+Objective Response Rate
+FAS
+Table 14.3.1
+Overview of Treatment-Emergent Adverse Events
+SAS
+Table 14.3.2
+TEAEs by System Organ Class and Preferred Term
+SAS
+Figure 14.2.1
+Kaplan-Meier Plot of PFS by Treatment Arm
+FAS
+Figure 14.2.3
+Forest Plot of PFS Hazard Ratios by Subgroup
+FAS
+Listing 16.2.7
+Serious Adverse Events
+SAS
+
+
+Appendix A. Investigators and Study Sites
+Site
+Institution / Investigator
+Address and Contact
+1001
+Harborview Clinical Research Institute
+Dr. Eleanor M. Vasquez, MD, PhD
+4200 Marlowe Avenue, Suite 610, Brookhaven, CA 90000
+(555) 010-4471
+evasquez@harborview-cri.example.org
+1002
+Lakeshore Oncology Associates
+Dr. Marcus T. Oyelaran, MD
+815 North Calloway Street, Fairmont Heights, IL 60000
+(555) 010-2296
+moyelaran@lakeshore-onc.example.org
+1003
+Pinecrest University Medical Center
+Dr. Hannah R. Lindqvist, MD, MSc
+77 Wexford Parkway, Building C, Ashbury, MA 02000
+(555) 010-8813
+hlindqvist@pinecrest-umc.example.org
+1004
+Red Mesa Cancer Center
+Dr. Rajiv K. Banerjee, MD
+1960 Sandoval Canyon Road, Tierra Alta, AZ 85000
+(555) 010-6627
+rbanerjee@redmesa-cc.example.org
+
+Appendix B. Sponsor and Vendor Contacts
+Party
+Contact
+Address
+Sponsor
+Example Biotherapeutics Inc. (mock)
+Global Biostatistical Science
+100 Example Way
+Fairmont Heights, CA 90000-0001
+CRO / Data Management
+Orbis Clinical Data Services (mock)
+Priscilla Achterberg, (555) 010-3340
+300 Tidewater Plaza, Floor 9
+Kingsport, NJ 07000
+Central Imaging (BICR)
+Luminos Imaging Core (mock)
+Dr. Felix Arrowood, (555) 010-5508
+12 Glasshouse Row
+East Marlin, PA 19000
+
+CONFIDENTIAL. This document contains (mock) proprietary information. It is a synthetic sample created for testing and training purposes only. It was not authored, reviewed, or issued by any real company. The compound INBA109203, the study, and all individuals, institutions, and contact details named herein are fictitious.
+MOCK / SYNTHETIC SAMPLE - NOT A REAL SPONSOR DOCUMENT - DRAFT
+Protocol 20260417 | INBA109203 | SAP Draft 0.3 | 13 November 2026 | CONFIDENTIAL (mock)

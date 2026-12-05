@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>$(SaNet)-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Cloakwing.App</RootNamespace>
+    <!-- The exe keeps its name: shell entries, pack URIs and shortcuts point at it. -->
+    <AssemblyName>Cloakwing</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\crane.png" />
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The app is a pipe client. The host and the MCP server are referenced so they are built
+         and copied next to the app. -->
+    <ProjectReference Include="..\Sa.Core\Sa.Core.csproj" />
+    <ProjectReference Include="..\Sa.Ipc\Sa.Ipc.csproj" />
+    <ProjectReference Include="..\Sa.Host\Sa.Host.csproj" />
+    <ProjectReference Include="..\Sa.Mcp\Sa.Mcp.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Built with the app, installed next to it in "Addin" (never mixed with the app's own DLLs). -->
+    <ProjectReference Include="..\Sa.OfficeAddin\Sa.OfficeAddin.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
+                      GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishDir" />
+  </ItemGroup>
+  <Target Name="CopyOfficeAddin" AfterTargets="Build">
+    <ItemGroup>
+      <SaAddinFiles Include="..\Sa.OfficeAddin\bin\$(Configuration)\net48\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(SaAddinFiles)" DestinationFolder="$(OutDir)Addin\%(RecursiveDir)" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="PublishOfficeAddin" AfterTargets="Publish">
+    <ItemGroup>
+      <SaAddinPublishFiles Include="..\Sa.OfficeAddin\bin\$(Configuration)\net48\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(SaAddinPublishFiles)" DestinationFolder="$(PublishDir)Addin\%(RecursiveDir)" SkipUnchangedFiles="true" />
+  </Target>
+  <Import Project="..\RuntimeAssets.props" />
+</Project>

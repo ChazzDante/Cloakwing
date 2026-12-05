@@ -1,0 +1,334 @@
+# HIPAA Safe Harbor baseline PHI/PII detectors.
+# Schema: docs/02-rule-pack-schema.md (schema_version 1)
+schema_version: 1
+pack_id: com.secureautomation.hipaa-safebase
+pack_version: 1.4.1
+name: "HIPAA Safe Harbor baseline"
+description: "Baseline PHI/PII detectors covering the 18 Safe Harbor identifiers plus common PII."
+min_engine_version: 1.0.0
+locales: [en-US]
+
+allowlists:
+  public_terms:
+    - fda
+    - cdc
+    - hospital
+    - physician
+    # Titles / degrees (BERT often mistakes these for locations/orgs)
+    - md
+    - phd
+    - msc
+    - do
+    - rn
+    - np
+    - pa
+    - dr
+    - prof
+    # Clinical / statistical acronyms and terms (not identifying)
+    - sap
+    - ecog
+    - eortc
+    - ada
+    - sdtm
+    - pk
+    - pd
+    - placebo
+    - inba
+    - usa
+    - floor
+    - suite
+    # Clinical / statistical vocabulary (eponyms + acronyms) — not PHI
+    - pfs
+    - os
+    - orr
+    - dor
+    - sas
+    - ctcae
+    - ecg
+    - meddra
+    - dmc
+    - bicr
+    - cox
+    - kaplan-meier
+    - cochran-mantel-haenszel
+    - clopper-pearson
+    - fas
+    - pps
+    - sae
+    - subgroup
+    - biostatistics
+    - efficacy
+    - endpoint
+    - j
+
+dictionaries:
+  - id: protected_health_orgs
+    name: "Healthcare org / provider names"
+    path: dict/health_orgs.txt
+    case_sensitive: false
+    match: word_boundary
+    entity_type: ORG
+    category: org_dictionary
+
+  - id: drug_names
+    name: "Drug / medication names"
+    path: dict/drugs.txt
+    case_sensitive: false
+    match: word_boundary
+    entity_type: DRUG
+    category: phi
+    auto_approve: true
+
+detectors:
+  - id: ssn
+    entity_type: SSN
+    category: phi_safe_harbor
+    source: regex
+    priority: 100
+    confidence: 0.99
+    description: "US Social Security Number"
+    regex:
+      patterns:
+        - '\b\d{3}[- ]\d{2}[- ]\d{4}\b'
+      flags: []
+      validators: [ssn_area_group, not_all_same_digit, not_sequential]
+    ocr_tolerant:
+      enabled: true
+      allow_broken_whitespace: true
+    policy:
+      auto_approve: true
+      mask_style: token
+      mask_format: "[SSN_{n}]"
+
+  - id: mrn
+    entity_type: MRN
+    category: phi_safe_harbor
+    source: regex
+    priority: 90
+    confidence: 0.97
+    description: "Medical record number (site pattern, editable): MRN-3709629, or the number after an MRN / medical record / chart # label (MRN 4471-2093)"
+    regex:
+      patterns:
+        # Only the first pattern is used: keep both forms in one. The second form masks just the
+        # number (with hyphens) that follows the label, and needs at least one digit.
+        - '\b(?:MRN|POL|SUBJ)[- ]?[A-Z0-9]{5,9}\b|(?<=\b(?i:MRN|M\.R\.N\.|medical record(?: (?:no\.?|number|#))?|chart ?#|record ?#)\s*[:#]?\s*)(?=[A-Z0-9-]*\d)[A-Z0-9][A-Z0-9-]{3,14}[A-Z0-9]\b'
+      validators: [not_all_same_digit]
+    context:
+      require: ["mrn", "medical record", "record #", "chart #"]
+      window_before: 40
+      window_after: 12
+      mode: boost_or_require
+      boost: 0.02
+    ocr_tolerant:
+      enabled: true
+      allow_broken_whitespace: true
+    policy:
+      auto_approve: true
+      mask_style: token
+      mask_format: "[MRN_{n}]"
+
+  - id: phone
+    entity_type: PHONE
+    category: phi_safe_harbor
+    source: regex
+    priority: 70
+    confidence: 0.95
+    description: "US/INTL phone numbers"
+    regex:
+      patterns:
+        - '(?:\(\d{3}\)\s?|\b\d{3}[- ])\d{3}-\d{4}\b'
+    ocr_tolerant:
+      enabled: true
+      allow_broken_whitespace: true
+    policy:
+      auto_approve: true
+      mask_style: token
+      mask_format: "[PHONE_{n}]"
+
+  - id: email
+    entity_type: EMAIL
+    category: phi_safe_harbor
+    source: regex
+    priority: 75
+    confidence: 0.98
+    description: "Email address"
+    regex:
+      patterns:
+        - '\b[\w.+-]+@[\w-]+\.[\w.-]+\b'
+    policy:
+      auto_approve: true
+      mask_style: token
+      mask_format: "[EMAIL_{n}]"
+
+  - id: date
+    entity_type: DATE
+    category: phi_safe_harbor
+    source: regex
+    priority: 50
+    confidence: 0.90
+    description: "Dates (PHI when tied to an individual)"
+    regex:
+      patterns:
+        - '\b(?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|(?:19|20)\d{2}-\d{1,2}-\d{1,2})\b'
+      validators: [real_calendar_date]
+    policy:
+      auto_approve: true
+      mask_style: shift_date
+      mask_format: null
+
+  - id: zip
+    entity_type: ZIP
+    category: phi_safe_harbor
+    source: regex
+    priority: 45
+    confidence: 0.90
+    description: "US ZIP code (Safe Harbor: 3-digit minimum only for most)"
+    regex:
+      patterns:
+        - '(?<![\w-])\d{5}(-\d{4})?(?![\w-])'
+    policy:
+      auto_approve: true
+      mask_style: token
+      mask_format: "[ZIP_{n}]"
+
+  - id: npi
+    entity_type: NPI
+    category: phi_safe_harbor
+    source: regex
+    priority: 60
+    confidence: 0.97
+    description: "National Provider Identifier"
+    regex:
+      patterns:
+        - '\b[12]\d{9}\b'
+      validators: [luhn]
+    policy:
+      auto_approve: true
+      mask_style: token
+      mask_format: "[NPI_{n}]"
+
+  - id: dea
+    entity_type: DEA
+    category: phi_safe_harbor
+    source: regex
+    priority: 60
+    confidence: 0.97
+    description: "DEA registration number"
+    regex:
+      patterns:
+        - '\b[A-Z]{2}\d{7}\b'
+      validators: [dea_check_digit]
+    policy:
+      auto_approve: true
+      mask_style: token
+      mask_format: "[DEA_{n}]"
+
+  - id: credit_account
+    entity_type: CREDIT_CARD
+    category: pii_financial
+    source: regex
+    priority: 95
+    confidence: 0.96
+    description: "Credit / account numbers (detect-only; never auto-approve)"
+    regex:
+      patterns:
+        - '(?<![\d.])(?:\d[ -]?){13,19}(?![\d.])'
+      validators: [luhn_credit]
+    policy:
+      auto_approve: false
+      mask_style: token
+      mask_format: "[CC_{n}]"
+
+  - id: titled_name
+    entity_type: PERSON
+    category: phi_safe_harbor
+    source: regex
+    priority: 78
+    confidence: 0.95
+    description: "Person name with a title (Dr/Mr/Mrs/Ms/Prof) — e.g. 'Dr. Hannah R. Lindqvist'"
+    regex:
+      patterns:
+        - '\b(?:Dr|Mr|Mrs|Ms|Prof)\.?[ \t]+[A-Z][a-z]+(?:[ \t]+(?:[A-Z][a-z]+(?:-[A-Z][a-z]+)?|[A-Z]\.?(?![A-Za-z]))){1,3}'
+      flags: []
+    policy:
+      auto_approve: true
+      mask_style: token
+      mask_format: "[PERSON_{n}]"
+
+  - id: last_first_mi
+    entity_type: PERSON
+    category: phi_safe_harbor
+    source: regex
+    priority: 77
+    confidence: 0.95
+    description: "Name in 'Last First MI' format (e.g. 'Tanaka Wei R', 'Reyes Dmitri K')"
+    regex:
+      patterns:
+        - '\b[A-Z][a-z]+(?:[ \t]+[A-Z][a-z]+){1,2}[ \t]+[A-Z]\.?\b'
+      flags: []
+    policy:
+      auto_approve: true
+      mask_style: token
+      mask_format: "[PERSON_{n}]"
+
+  - id: name_before_contact
+    entity_type: PERSON
+    category: phi_safe_harbor
+    source: regex
+    priority: 72
+    confidence: 0.88
+    description: "First [M.] Last written directly before a phone number or e-mail address"
+    regex:
+      patterns:
+        - '\b[A-Z][a-z]+(?:[ \t]+[A-Z]\.)?[ \t]+[A-Z][a-z]+(?:-[A-Z][a-z]+)?(?=,?[ \t]*(?:\(\d{3}\)[ \t]?\d{3}-\d{4}|\d{3}[- ]\d{3}-\d{4}|[\w.+-]+@[\w-]+\.\w))'
+      flags: []
+    policy:
+      auto_approve: true
+      mask_style: token
+      mask_format: "[PERSON_{n}]"
+
+  - id: street_address
+    entity_type: ADDRESS
+    category: phi_safe_harbor
+    source: regex
+    priority: 76
+    confidence: 0.95
+    description: "Street address — number + street name + street type (e.g. '77 Wexford Parkway')"
+    regex:
+      patterns:
+        - '\b(?:\d{1,5}|One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten)[ \t]+[A-Z][a-z]+(?:[ \t]+[A-Z][a-z]+)*[ \t]+(?:St|Street|Ave|Avenue|Rd|Road|Ln|Lane|Blvd|Boulevard|Dr|Drive|Pkwy|Parkway|Way|Ct|Court|Pl|Place|Plaza|Ter|Terrace|Cir|Circle|Row|Hwy|Highway|Trail|Sq|Square|Loop|Alley|Walk|Crescent|Close)\b\.?(?:,?[ \t]+(?:Suite|Ste|Apt|Unit|Floor|Building|Bldg|Room|Rm)\.?[ \t]+[A-Za-z0-9-]{1,6}\b)*'
+      flags: []
+    policy:
+      auto_approve: true
+      mask_style: token
+      mask_format: "[ADDRESS_{n}]"
+
+  - id: city_state
+    entity_type: LOCATION
+    category: phi_safe_harbor
+    source: regex
+    priority: 74
+    confidence: 0.93
+    description: "City + US state abbreviation (e.g. 'Ashbury, MA')"
+    regex:
+      patterns:
+        - '\b[A-Z][a-z]+(?:[ \t]+[A-Z][a-z]+)*,[ \t]+(?:AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC)[ \t]+\d{5}(?:-\d{4})?\b'
+      flags: []
+    policy:
+      auto_approve: true
+      mask_style: token
+      mask_format: "[LOC_{n}]"
+
+entity_types:
+  - { type: SSN, label: "Social Security Number", category: PHI, risk: high }
+  - { type: MRN, label: "Medical Record Number", category: PHI, risk: high }
+  - { type: PHONE, label: "Phone Number", category: PHI, risk: high }
+  - { type: EMAIL, label: "Email Address", category: PII, risk: high }
+  - { type: DATE, label: "Date", category: PHI, risk: medium }
+  - { type: ZIP, label: "ZIP Code", category: PHI, risk: medium }
+  - { type: NPI, label: "National Provider Identifier", category: PHI, risk: high }
+  - { type: DEA, label: "DEA Registration", category: PHI, risk: high }
+  - { type: CREDIT_CARD, label: "Credit / Account Number", category: PII, risk: critical }
+  - { type: DRUG, label: "Drug / Medication Name", category: PHI, risk: medium }
+  - { type: ADDRESS, label: "Street Address", category: PHI, risk: high }
+  - { type: LOCATION, label: "City / State", category: PHI, risk: medium }

@@ -1,0 +1,13 @@
+Participant Name	Birth Date	Gender	Home Phone	E-mail	Visit	HbA1c (%)	Notes	Social Security No
+Katarzyna Wojcik	1950-01-10	Male	555-014-2200	katarzyna.wojcik@clinic.example.net	Baseline	5.4	Spouse Ingeborg Wojcik called about dizziness	809-40-7100
+Samuel Idowu	1953-02-11	Female	555-014-2207	samuel.idowu@clinic.example.net	Week 4	5.7	Stable	819-41-7101
+Mei-Ling Chow	1956-03-12	Male	555-014-2214	mei-ling.chow@clinic.example.net	Week 12	6.0	Stable	829-42-7102
+Bartholomew Quist	1959-04-13	Female	555-014-2221	bartholomew.quist@clinic.example.net	Baseline	6.3	Stable	839-43-7103
+Oluwaseun Adeyemi	1962-05-14	Male	555-014-2228	oluwaseun.adeyemi@clinic.example.net	Week 4	6.6	Spouse Anneliese Adeyemi called about dizziness	849-44-7104
+Ingeborg Halvorsen	1965-06-15	Female	555-014-2235	ingeborg.halvorsen@clinic.example.net	Week 12	6.9	Stable	859-45-7105
+Rashid Al-Farouq	1968-07-16	Male	555-014-2242	rashid.al-farouq@clinic.example.net	Baseline	7.2	Stable	869-46-7106
+Constance Pemberton	1971-08-17	Female	555-014-2249	constance.pemberton@clinic.example.net	Week 4	7.5	Stable	879-47-7107
+Thiago Carvalho	1974-09-18	Male	555-014-2256	thiago.carvalho@clinic.example.net	Week 12	7.8	Spouse Samuel Carvalho called about dizziness	889-48-7108
+Anneliese Brandt	1977-01-10	Female	555-014-2263	anneliese.brandt@clinic.example.net	Baseline	8.1	Stable	899-40-7109
+Dev Malhotra	1980-02-11	Male	555-014-2270	dev.malhotra@clinic.example.net	Week 4	8.4	Stable	8109-41-7110
+Siobhan Gallagher	1983-03-12	Female	555-014-2277	siobhan.gallagher@clinic.example.net	Week 12	8.7	Stable	8119-42-7111

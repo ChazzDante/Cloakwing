@@ -1,0 +1,150 @@
+# Cloakwing
+
+Hide the names, record numbers and other personal details in a document before you paste it into
+ChatGPT, Claude or Copilot. Get them back when the answer comes in. All of it happens on your own
+computer.
+
+Cloakwing is free and open source. No account, no subscription, no telemetry, and no network
+calls. If it helps you out, there's a [donate button](https://github.com/sponsors/ChazzDante),
+but you never have to touch it.
+
+![Word with the Cloakwing sidebar open](docs/images/word-3-review.webp)
+
+## Why this exists
+
+AI models are genuinely useful for the boring parts of document work: summarizing a deviation
+report, cleaning up a data listing, drafting an analysis plan. The problem is that those documents
+are full of things you're not allowed to send anywhere. Patient names, MRNs, dates of birth,
+addresses, site numbers.
+
+So people either don't use the tools, or they spend twenty minutes hand-editing a copy and hope
+they didn't miss anything. Cloakwing does that editing for you, shows you exactly what it found,
+and lets you fix anything it got wrong before a single word leaves the machine.
+
+## What it does
+
+1. **Finds the sensitive stuff.** A rules engine catches structured values (SSNs, phone numbers,
+   MRNs, dates, emails, IDs with checksums) and a small BERT model running locally catches names
+   the rules can't. In spreadsheets it looks at the column headers too, so a column called "Last
+   Name" gets treated like one.
+2. **Lets you decide.** Every highlight can be switched on or off. Mask a whole column, keep a row,
+   add a word it missed. It remembers what you changed and applies that next time.
+3. **Writes a masked copy.** `Dr. Eleanor Vasquez` becomes `[PERSON_1]` everywhere it appears, so
+   the model can still follow who's who. If you'd rather have realistic fake values than tags,
+   there's a setting for that.
+4. **Puts it all back.** Paste the model's answer into the Rehydrate tab, or open the edited file,
+   and the real values come back. The mapping lives in an encrypted vault on your PC, locked to
+   your Windows account.
+
+It works on Word (`.docx`), Excel (`.xlsx`), CSV/TSV, plain text and Markdown, and on anything you
+paste in.
+
+## Getting it
+
+**The easy way:** grab the latest `Cloakwing-x.y.z.msi` from
+[Releases](https://github.com/ChazzDante/Cloakwing/releases) and run it. It installs for your
+Windows user only, so you don't need admin rights.
+
+Open Cloakwing from the Start menu and click **Enable in Word & Excel**. Restart Word and Excel and
+you'll see a **Mask document** button on the Home tab. The [user guide](docs/user-guide.md) walks
+through the rest with screenshots.
+
+> The installer isn't code-signed yet, so Windows SmartScreen may warn you the first time. Click
+> **More info → Run anyway**, or build it yourself (below) if you'd rather not trust a binary.
+
+**Upgrading from Secure Automation?** Same app, new name. Install over it. Your vault, settings
+and sidebar setting carry over, and documents you masked with the old version still restore.
+
+## Ways to use it
+
+| Where | How |
+|---|---|
+| Word and Excel | The sidebar on the Home tab. Scan, review, write the masked copy, restore later. |
+| The app | Open a file or paste text, review, copy the masked version out. |
+| File Explorer | Right-click a document → **Review with Cloakwing**, or **Send to → Cloakwing - masked copy**. |
+| Command line | `cloakwing mask report.docx`, `cloakwing scan data.csv --values` |
+| MCP | `cloakwing-mcp` lets an AI client (Claude Desktop, VS Code, etc.) mask text through Cloakwing. |
+
+## About AI tools and the vault
+
+This part matters, so it's on purpose and it's not configurable in an installed copy.
+
+The vault is where the real values live. Only you can restore them, through the app or the
+Word/Excel sidebar. The MCP server can mask but has no restore tool. If any other program asks the
+engine to restore something (an AI agent's shell, a script, an MCP client), it gets refused and
+the attempt goes in the audit log. The data folder also carries `AGENTS.md`, `CLAUDE.md` and the
+usual ignore files telling AI assistants to stay out.
+
+Development builds run from a build folder aren't restricted, so you can test. Set
+`SA_ENFORCE_VAULT_GUARD=1` to try the installed behaviour.
+
+## What it won't do
+
+I'd rather be upfront about this than have someone find out the hard way.
+
+- **It can miss things.** No detector is perfect. Unusual name spellings, IDs in odd formats and
+  details buried in free text can slip through. Always look over the masked copy before you send it.
+- **Masking isn't anonymization.** A 47-year-old in a small town with a rare diagnosis may still
+  be identifiable with every name removed. Cloakwing reduces risk. It doesn't make a document
+  "de-identified" in any legal sense.
+- **It's not a compliance product.** There's a hash-chained audit log and the rule packs are
+  hash-locked, but nobody has validated this for GxP or certified it for HIPAA. If you need that,
+  you'll need to do your own validation.
+- **No PDFs or scanned images yet.** The OCR pieces are in the repo but true PDF redaction isn't
+  finished. See [the roadmap](docs/08-roadmap.md).
+- **Windows only.** It leans on WPF, COM and DPAPI.
+
+## Building from source
+
+You'll need the .NET 11 SDK on Windows. The test scripts also want Python 3 with `openpyxl` and
+`python-docx`, plus Git Bash.
+
+```powershell
+dotnet build Cloakwing.slnx -c Release
+dotnet run --project src/Sa.App -c Release      # the app; it starts the engine itself
+bash tests/run-all.sh                           # every automated check
+powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1   # the MSI
+```
+
+The BERT model and Tesseract data are checked in under `models/` and `tessdata/`, so the build
+works offline. [RUN.md](RUN.md) has the details: environment variables, test sandboxes, the
+installer switches and where everything is kept.
+
+### Finding your way around
+
+The `Sa.` prefix on the projects is left over from the old name. It's only internal.
+
+| Folder | What's in it |
+|---|---|
+| `src/Sa.Core` | Detection, masking, the decision model, the JSON-RPC dispatcher. No UI, targets netstandard2.0 so the Office add-in can use it. |
+| `src/Sa.Documents` | Reading and rewriting Word and Excel files. |
+| `src/Sa.Ml` | The local BERT name detector (ONNX Runtime). |
+| `src/Sa.Vault` | The SQLCipher vault and its DPAPI-wrapped key. |
+| `src/Sa.Host` | The engine process. Talks over a named pipe only your Windows user can open. |
+| `src/Sa.App` | The WPF app, the installer integration and the donation bar. |
+| `src/Sa.OfficeAddin` | The Word/Excel sidebar (COM add-in, .NET Framework). |
+| `src/Sa.Cli`, `src/Sa.Mcp` | `cloakwing` and `cloakwing-mcp`. |
+| `rules/` | The rule packs (YAML), each locked by a `.sha256`. |
+| `docs/` | Design notes, the threat model and the user guide. |
+| `shared/corpus` | Synthetic test documents. Every person and record in them is made up. |
+
+## Contributing
+
+Bug reports and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to run
+the tests and what I look for in a PR. If you find a way to get real values out of the vault
+without going through the app, please report it privately first. [SECURITY.md](SECURITY.md) says
+how.
+
+## Supporting it
+
+Cloakwing is an independent project, and it will stay free. If it saves you or your
+team some time and you want to say thanks, [donations](https://github.com/sponsors/ChazzDante) go
+straight into more hours on it. Starring the repo and telling a colleague helps too.
+
+## License
+
+[MIT](LICENSE). The bundled pieces (ONNX Runtime, Tesseract, SQLCipher, the BERT model, Open XML
+SDK and others) keep their own licenses, listed in
+[legal/THIRD-PARTY-NOTICES.md](legal/THIRD-PARTY-NOTICES.md). The privacy policy is in
+[legal/PRIVACY-POLICY.md](legal/PRIVACY-POLICY.md). Short version: the app never sends anything
+anywhere.

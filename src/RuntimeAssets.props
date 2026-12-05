@@ -1,0 +1,14 @@
+<Project>
+  <!-- Files every runnable project carries next to its exe so it works offline. -->
+  <PropertyGroup>
+    <SaRepo>$(MSBuildThisFileDirectory)..\</SaRepo>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(SaRepo)rules\*.yaml;$(SaRepo)rules\*.sha256" CopyToOutputDirectory="PreserveNewest" Link="rules\%(Filename)%(Extension)" />
+    <None Include="$(SaRepo)dict\**" CopyToOutputDirectory="PreserveNewest" Link="dict\%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Condition="'$(SaRulesOnly)' != 'true'" Include="$(SaRepo)models\bert-ner\bert-ner-int8.onnx;$(SaRepo)models\bert-ner\vocab.txt;$(SaRepo)models\bert-ner\labels.json" CopyToOutputDirectory="PreserveNewest" Link="models\bert-ner\%(Filename)%(Extension)" />
+    <None Condition="'$(SaRulesOnly)' != 'true'" Include="$(SaRepo)tessdata\*.traineddata" CopyToOutputDirectory="PreserveNewest" Link="tessdata\%(Filename)%(Extension)" />
+    <None Include="$(SaRepo)legal\**" CopyToOutputDirectory="PreserveNewest" Link="legal\%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="$(SaRepo)LICENSE" CopyToOutputDirectory="PreserveNewest" Link="LICENSE" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Background host: owns the vault, audit log, name model and document handling.
+       Clients reach it over a per-user named pipe only (JSON-RPC 2.0). -->
+  <PropertyGroup>
+    <TargetFramework>$(SaNet)-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- No console window: the host runs in the background and starts at sign-in. -->
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>Cloakwing.Service</RootNamespace>
+    <AssemblyName>Sa.Host</AssemblyName>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Sa.Core\Sa.Core.csproj" />
+    <ProjectReference Include="..\Sa.Documents\Sa.Documents.csproj" />
+    <ProjectReference Include="..\Sa.Vault\Sa.Vault.csproj" />
+    <ProjectReference Include="..\Sa.Audit\Sa.Audit.csproj" />
+    <ProjectReference Include="..\Sa.Ml\Sa.Ml.csproj" />
+    <ProjectReference Include="..\Sa.Ipc\Sa.Ipc.csproj" />
+  </ItemGroup>
+  <Import Project="..\RuntimeAssets.props" />
+</Project>

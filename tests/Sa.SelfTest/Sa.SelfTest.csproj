@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\..\src\Directory.Build.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(SaNet)-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Cloakwing.SelfTest</RootNamespace>
+    <AssemblyName>Sa.SelfTest</AssemblyName>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Sa.Core\Sa.Core.csproj" />
+    <ProjectReference Include="..\..\src\Sa.Documents\Sa.Documents.csproj" />
+    <ProjectReference Include="..\..\src\Sa.Pdf\Sa.Pdf.csproj" />
+    <ProjectReference Include="..\..\src\Sa.Ocr\Sa.Ocr.csproj" />
+    <ProjectReference Include="..\..\src\Sa.Ml\Sa.Ml.csproj" />
+    <ProjectReference Include="..\..\src\Sa.Vault\Sa.Vault.csproj" />
+    <ProjectReference Include="..\..\src\Sa.Audit\Sa.Audit.csproj" />
+  </ItemGroup>
+  <Import Project="..\..\src\RuntimeAssets.props" />
+</Project>

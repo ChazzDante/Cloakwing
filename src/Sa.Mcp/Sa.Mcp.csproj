@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- MCP server (stdio): a thin pipe client of the host. -->
+  <PropertyGroup>
+    <TargetFramework>$(SaNet)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Cloakwing.McpServer</RootNamespace>
+    <AssemblyName>cloakwing-mcp</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Sa.Ipc\Sa.Ipc.csproj" />
+  </ItemGroup>
+</Project>

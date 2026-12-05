@@ -1,0 +1,80 @@
+<#
+  Builds the per-user installer: installer\out\Cloakwing-<version>.msi
+
+    powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1 [-Version 1.1.0]
+
+  Steps: publish the app, the host, the MCP server and the command line self-contained into
+  installer\out\stage (no .NET runtime needed on the target PC), add the bin\sa.cmd and
+  bin\cloakwing-mcp.cmd shims that go on PATH, then package that folder with WiX.
+
+  Signing (required for the Microsoft Store and to avoid SmartScreen warnings): pass one of the
+  signing methods of scripts\sign-files.ps1. Every unsigned EXE and DLL in the stage folder is
+  signed before the WiX step, and the MSI after it. See docs\store-submission.md.
+
+    ... -TrustedSigningMetadata <metadata.json> -TrustedSigningDlib <Azure.CodeSigning.Dlib.dll>
+    ... -CertThumbprint <thumbprint>
+    ... -PfxPath <file.pfx>            (password in SA_PFX_PASSWORD)
+
+  Without one, the MSI is built unsigned (local testing).
+#>
+param(
+  [string]$Version = "2.0.0",
+  [string]$Configuration = "Release",
+  [string]$TrustedSigningMetadata = "",
+  [string]$TrustedSigningDlib = "",
+  [string]$CertThumbprint = "",
+  [string]$PfxPath = "",
+  [switch]$NoTimestamp
+)
+$ErrorActionPreference = "Stop"
+$root = Split-Path $PSScriptRoot -Parent
+$out = Join-Path $root "installer\out"
+$stage = Join-Path $out "stage"
+
+$signing = @{}
+if ($TrustedSigningMetadata) { $signing.TrustedSigningMetadata = $TrustedSigningMetadata; $signing.TrustedSigningDlib = $TrustedSigningDlib }
+if ($CertThumbprint) { $signing.CertThumbprint = $CertThumbprint }
+if ($PfxPath) { $signing.PfxPath = $PfxPath }
+if ($NoTimestamp) { $signing.NoTimestamp = $true }
+$sign = $signing.Count -gt 0 -and -not ($signing.Count -eq 1 -and $NoTimestamp)
+$signer = Join-Path $PSScriptRoot "sign-files.ps1"
+
+if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+New-Item -ItemType Directory -Force $stage | Out-Null
+
+foreach ($project in "src\Sa.App\Sa.App.csproj", "src\Sa.Cli\Sa.Cli.csproj") {
+  dotnet publish (Join-Path $root $project) -c $Configuration -r win-x64 --self-contained true -o $stage -v q -nologo -p:Version=$Version
+  if ($LASTEXITCODE -ne 0) { throw "publish failed: $project" }
+}
+
+foreach ($needed in "Cloakwing.exe", "Sa.Host.exe", "cloakwing-mcp.exe", "cloakwing.exe", "Addin\Cloakwing.OfficeAddIn.dll", "rules\phipii.yaml", "rules\phipii.yaml.sha256") {
+  if (!(Test-Path (Join-Path $stage $needed))) { throw "missing from the stage folder: $needed" }
+}
+
+# Commands on PATH: small shims, so the install folder itself does not have to be on PATH.
+$bin = Join-Path $stage "bin"
+New-Item -ItemType Directory -Force $bin | Out-Null
+Set-Content (Join-Path $bin "cloakwing.cmd") '@"%~dp0..\cloakwing.exe" %*' -Encoding ascii
+Set-Content (Join-Path $bin "cloakwing-mcp.cmd") '@"%~dp0..\cloakwing-mcp.exe" %*' -Encoding ascii
+
+# The rule packs in the package must match their locks.
+& (Join-Path $stage "cloakwing.exe") policy show | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "a rule pack in the stage folder does not match its lock" }
+
+# Notices that tell AI assistants not to open the install folder (the engine writes the same ones
+# into the data folder when it starts).
+& (Join-Path $stage "cloakwing.exe") ai-notices $stage | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "could not write the AI notices" }
+
+if ($sign) { & $signer -Path $stage @signing }
+
+dotnet build (Join-Path $root "installer\Cloakwing.Installer.wixproj") -c $Configuration -v q -nologo "-p:ProductVersion=$Version" "-p:StageDir=$stage"
+if ($LASTEXITCODE -ne 0) { throw "WiX build failed" }
+
+$msi = Join-Path $out "Cloakwing-$Version.msi"
+if (!(Test-Path $msi)) { throw "the MSI was not produced" }
+if ($sign) { & $signer -Path $msi @signing }
+$hash = (Get-FileHash $msi -Algorithm SHA256).Hash.ToLowerInvariant()
+"{0}  {1:N0} MB  sha256 {2}" -f $msi, ((Get-Item $msi).Length / 1MB), $hash
+$state = if ($sign) { "Signed by " + (Get-AuthenticodeSignature $msi).SignerCertificate.Subject + "." } else { "NOT SIGNED." }
+"$state Install: msiexec /i `"$msi`" /qn    Remove: msiexec /x `"$msi`" /qn [DELETEDATA=1]"

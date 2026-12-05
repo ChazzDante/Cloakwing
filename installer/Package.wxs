@@ -1,0 +1,76 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <!--
+    Cloakwing, per-user installer.
+
+    Installs to %LOCALAPPDATA%\Programs\Cloakwing, adds a Start menu shortcut, then runs the
+    app once with "install-integration" to set up, for this Windows user only:
+      - the Word/Excel sidebar, registered but switched off (the app's first-run bar turns it on);
+      - the File Explorer entries and the Send To shortcut;
+      - the host starting at sign-in;
+      - <install folder>\bin on the user's PATH (the "cloakwing" and "cloakwing-mcp" commands).
+    Uninstall reverses all of it. The vault and the audit log in %LOCALAPPDATA%\Cloakwing are
+    the user's data and are left in place unless DELETEDATA=1 is passed:
+        msiexec /x Cloakwing-1.0.0.msi /qn DELETEDATA=1
+
+    Silent install:  msiexec /i Cloakwing-1.0.0.msi /qn
+    Trial install (tests): INSTALLDIR=<folder> SASANDBOX=<registry key under HKCU> redirects the
+    files and every registry write of the integration step.
+
+    The package is NOT signed. Signing (MSI, every EXE and DLL) needs a code-signing certificate.
+  -->
+  <Package Name="Cloakwing" Manufacturer="Cloakwing" Version="$(var.ProductVersion)"
+           UpgradeCode="6F2C0D4E-9B3A-4C57-8E1D-2A7F5B9C3D10" Scope="perUser" Compressed="yes" InstallerVersion="500">
+
+    <SummaryInformation Description="Offline masking of sensitive information in documents you share with an LLM." />
+    <!-- Same version allowed: reinstalling a rebuilt 1.0.0 replaces the installed one instead of
+         registering a second copy. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Cloakwing is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AppIcon" SourceFile="..\src\Sa.App\Assets\app.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+
+    <!-- Empty unless given on the command line. -->
+    <Property Id="SASANDBOX" Secure="yes" />
+    <Property Id="DELETEDATA" Secure="yes" />
+    <SetProperty Id="SADELETEARG" Value="--delete-data" Sequence="execute" After="CostFinalize" Condition="DELETEDATA = 1" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsDir" Name="Programs">
+        <Directory Id="INSTALLDIR" Name="Cloakwing" />
+      </Directory>
+    </StandardDirectory>
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLDIR">
+      <Files Include="$(var.StageDir)\**" />
+    </ComponentGroup>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut" Guid="B8B5C1E2-6D4F-4A0B-9C3E-7F1A2D5E8B41">
+        <Shortcut Id="AppShortcut" Name="Cloakwing" Description="Mask sensitive information before sharing a document"
+                  Target="[INSTALLDIR]Cloakwing.exe" WorkingDirectory="INSTALLDIR" Icon="AppIcon" />
+        <RegistryValue Root="HKCU" Key="Software\Cloakwing\Installer" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="Cloakwing" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+
+    <!-- The per-user set-up lives in the app itself (InstallIntegration.cs), where it is tested.
+         Impersonate: runs as the user who is installing, not as the installer service. -->
+    <CustomAction Id="SaIntegrate" Directory="INSTALLDIR" Execute="deferred" Impersonate="yes" Return="check"
+                  ExeCommand="&quot;[INSTALLDIR]Cloakwing.exe&quot; --install-integration --registry-sandbox &quot;[SASANDBOX]&quot;" />
+    <CustomAction Id="SaUnintegrate" Directory="INSTALLDIR" Execute="deferred" Impersonate="yes" Return="ignore"
+                  ExeCommand="&quot;[INSTALLDIR]Cloakwing.exe&quot; --uninstall-integration [SADELETEARG] --registry-sandbox &quot;[SASANDBOX]&quot;" />
+
+    <InstallExecuteSequence>
+      <Custom Action="SaIntegrate" Before="InstallFinalize" Condition="NOT REMOVE" />
+      <!-- A real uninstall only; an upgrade keeps the user's set-up and the new version refreshes it. -->
+      <Custom Action="SaUnintegrate" Before="RemoveFiles" Condition="(REMOVE = &quot;ALL&quot;) AND (NOT UPGRADINGPRODUCTCODE)" />
+    </InstallExecuteSequence>
+  </Package>
+</Wix>

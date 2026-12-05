@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MSIX manifest for Cloakwing (full-trust desktop app). The entry point is the WPF UI
+  (Cloakwing.exe), which auto-spawns the local engine service (bundled as a file).
+  See scripts/package-msix.ps1 for the one-command build + sign.
+
+  MUST-EDIT before real distribution:
+    - Identity/@Publisher : CN= of your code-signing certificate (the script uses CN=Cloakwing)
+    - Identity/@Version    : semver, 4 parts
+-->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+         xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap uap3 desktop rescap">
+
+  <Identity Name="Cloakwing" Publisher="CN=Cloakwing" Version="1.0.0.0" ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>Cloakwing</DisplayName>
+    <PublisherDisplayName>Cloakwing</PublisherDisplayName>
+    <Description>Local, offline masking of sensitive information (PHI/PII/GxP) before use with LLMs.</Description>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+
+  <Applications>
+    <Application Id="Cloakwing" Executable="Cloakwing.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Cloakwing"
+                          Description="Local, offline masking of sensitive information before use with LLMs."
+                          Square150x150Logo="Assets\Square150x150Logo.png"
+                          Square44x44Logo="Assets\Square44x44Logo.png"
+                          BackgroundColor="transparent">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" Square71x71Logo="Assets\Square71x71Logo.png" />
+      </uap:VisualElements>
+
+      <Extensions>
+        <!-- Run out-of-sandbox: local engine service, OCR, DPAPI vault, shell interop. -->
+        <desktop:Extension Category="windows.fullTrustProcess" Executable="Cloakwing.exe" />
+
+        <!-- MCP server launched by name ("cloakwing-mcp") from MCP clients. -->
+        <uap3:Extension Category="windows.appExecutionAlias" Executable="cloakwing-mcp.exe"
+                        EntryPoint="Windows.FullTrustApplication">
+          <uap3:AppExecutionAlias>
+            <desktop:ExecutionAlias Alias="cloakwing-mcp.exe" />
+          </uap3:AppExecutionAlias>
+        </uap3:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- Restricted capability: required for full-trust execution. Provide a written justification
+         in Partner Center (offline OCR engine, local HTTP/named-pipe service, DPAPI vault). -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

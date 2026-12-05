@@ -1,0 +1,15 @@
+<Application x:Class="Cloakwing.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnMainWindowClose">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Slot 0: theme colours. ThemeManager swaps this for Dark.xaml at runtime. -->
+                <ResourceDictionary Source="Themes/Light.xaml" />
+                <!-- Slot 1: control styles, shared by both themes. -->
+                <ResourceDictionary Source="Themes/Styles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

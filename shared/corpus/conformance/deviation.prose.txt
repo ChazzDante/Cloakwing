@@ -1,0 +1,3 @@
+Deviation summary
+On 03/14/2026 the nurse Katarzyna Wojcik reported that patient Thiago Carvalho (MRN-4471902, DOB 07/22/1961) missed the Week 4 visit. Dr. Samuel Idowu phoned him at 555-014-2233 and wrote to thiago.carvalho@clinic.example.net. Lot# A7K3451 was quarantined under DEV-2026-0142.
+No further action is required.

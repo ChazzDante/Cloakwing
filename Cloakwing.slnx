@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Sa.App/Sa.App.csproj" />
+    <Project Path="src/Sa.Audit/Sa.Audit.csproj" />
+    <Project Path="src/Sa.Cli/Sa.Cli.csproj" />
+    <Project Path="src/Sa.Core/Sa.Core.csproj" />
+    <Project Path="src/Sa.Documents/Sa.Documents.csproj" />
+    <Project Path="src/Sa.Host/Sa.Host.csproj" />
+    <Project Path="src/Sa.Ipc/Sa.Ipc.csproj" />
+    <Project Path="src/Sa.Mcp/Sa.Mcp.csproj" />
+    <Project Path="src/Sa.Ml/Sa.Ml.csproj" />
+    <Project Path="src/Sa.Ocr/Sa.Ocr.csproj" />
+    <Project Path="src/Sa.OfficeAddin/Sa.OfficeAddin.csproj" />
+    <Project Path="src/Sa.Pdf/Sa.Pdf.csproj" />
+    <Project Path="src/Sa.Vault/Sa.Vault.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Sa.App.IntegrationTest/Sa.App.IntegrationTest.csproj" />
+    <Project Path="tests/Sa.Conformance/Sa.Conformance.csproj" />
+    <Project Path="tests/Sa.SelfTest/Sa.SelfTest.csproj" />
+  </Folder>
+</Solution>

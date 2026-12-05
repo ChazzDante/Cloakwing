@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tests the app's Word/Excel and File Explorer integration against a scratch registry key,
+       so nothing here touches real Office or Explorer settings. Compiles the app's own source. -->
+  <Import Project="..\..\src\Directory.Build.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(SaNet)-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Sa.App.IntegrationTest</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\Sa.App\OfficeIntegration.cs" Link="App\OfficeIntegration.cs" />
+    <Compile Include="..\..\src\Sa.App\ShellIntegration.cs" Link="App\ShellIntegration.cs" />
+    <Compile Include="..\..\src\Sa.App\InstallIntegration.cs" Link="App\InstallIntegration.cs" />
+    <Compile Include="..\..\src\Sa.App\OfficeLauncher.cs" Link="App\OfficeLauncher.cs" />
+  </ItemGroup>
+</Project>

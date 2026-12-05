@@ -1,0 +1,294 @@
+<UserControl x:Class="Cloakwing.App.Views.MaskView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ===== File toolbar ===== -->
+        <Border Grid.Row="0" Margin="16,12,16,0" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}"
+                BorderThickness="1" CornerRadius="10" Padding="6,4">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                    <Button Style="{StaticResource FlatButton}" Click="Open_OnClick" ToolTip="Open a document (Ctrl+O)">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8E5;" Style="{StaticResource Icon}" Foreground="{DynamicResource Accent}" />
+                            <TextBlock Text="Open" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="RecentButton" Style="{StaticResource FlatButton}" Click="Recent_OnClick"
+                            ToolTip="Reopen a recent document">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE81C;" Style="{StaticResource Icon}" Foreground="{DynamicResource Muted}" />
+                            <TextBlock Text="Recent" Margin="8,0,0,0" />
+                            <TextBlock Text="&#xE70D;" Style="{StaticResource Icon}" FontSize="9" Margin="6,2,0,0"
+                                       Foreground="{DynamicResource Muted}" />
+                        </StackPanel>
+                    </Button>
+                    <Rectangle Width="1" Margin="6,6" Fill="{DynamicResource Line}" />
+                    <Button x:Name="SaveButton" Style="{StaticResource FlatButton}" Click="Save_OnClick" IsEnabled="False"
+                            ToolTip="Save the masked copy (Ctrl+S)">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE74E;" Style="{StaticResource Icon}" Foreground="{DynamicResource Accent}" />
+                            <TextBlock Text="Save" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="SaveAsButton" Style="{StaticResource FlatButton}" Click="SaveAs_OnClick" IsEnabled="False"
+                            ToolTip="Save the masked copy under a new name or in another folder (Ctrl+Shift+S)">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE792;" Style="{StaticResource Icon}" Foreground="{DynamicResource Muted}" />
+                            <TextBlock Text="Save as" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="RevealButton" Style="{StaticResource FlatButton}" Click="Reveal_OnClick" IsEnabled="False"
+                            ToolTip="Show the saved masked copy in File Explorer">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE838;" Style="{StaticResource Icon}" Foreground="{DynamicResource Muted}" />
+                            <TextBlock Text="Show in folder" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <TextBlock x:Name="StatusText" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0,10,0"
+                           FontSize="12.5" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </Border>
+
+        <!-- ===== Start: choose a file or paste text ===== -->
+        <ScrollViewer x:Name="StartPanel" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="16" MaxWidth="1180">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Grid x:Name="DropZone" MinHeight="290">
+                        <Rectangle x:Name="DropOutline" RadiusX="10" RadiusY="10" Fill="{DynamicResource Panel}"
+                                   Stroke="{DynamicResource LineStrong}" StrokeThickness="1.5" StrokeDashArray="5 4" />
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24">
+                            <Image Source="../Assets/crane.png" Width="64" Height="64" HorizontalAlignment="Center"
+                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                            <TextBlock Text="Open a Word or Excel document" FontSize="17" FontWeight="SemiBold" Margin="0,16,0,0"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock Style="{StaticResource Hint}" FontSize="13" TextAlignment="Center" Margin="0,6,0,16" MaxWidth="400"
+                                       Text="Opens in Word or Excel with the Cloakwing sidebar — mask the open document there. The file is read on this computer and never uploaded." />
+                            <Button Style="{StaticResource PrimaryButton}" Content="Choose file" HorizontalAlignment="Center"
+                                    MinWidth="150" Click="Open_OnClick" />
+                            <TextBlock Style="{StaticResource Hint}" TextAlignment="Center" Margin="0,12,0,0"
+                                       Text="or drop a file anywhere in this window  ·  Ctrl+O" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="Or paste text" FontSize="15" FontWeight="SemiBold" />
+                            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,12,0,0">
+                                <Button Content="Review pasted text" Click="ReviewPasted_OnClick" />
+                                <Button Style="{StaticResource FlatButton}" Margin="8,0,0,0" Click="PasteClipboard_OnClick">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE77F;" Style="{StaticResource Icon}" Foreground="{DynamicResource Muted}" />
+                                        <TextBlock Text="Paste from clipboard" Margin="8,0,0,0" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                            <TextBox x:Name="PasteBox" Margin="0,12,0,0" AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" FontFamily="{StaticResource MonoFont}" FontSize="13"
+                                     VerticalContentAlignment="Top" MinHeight="170" />
+                        </DockPanel>
+                    </Border>
+                </Grid>
+
+                <StackPanel x:Name="RecentSection" Visibility="Collapsed">
+                    <TextBlock Text="RECENT FILES" Style="{StaticResource H2}" Margin="2,24,0,8" />
+                    <Border Style="{StaticResource Card}" Padding="6">
+                        <StackPanel x:Name="RecentList" />
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ===== Review ===== -->
+        <Grid x:Name="ReviewPanel" Grid.Row="1" Margin="16" Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="340" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Side panel -->
+            <Border Style="{StaticResource Card}" Padding="0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="18">
+                        <TextBlock x:Name="FileNameText" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock x:Name="FilePathText" Style="{StaticResource Hint}" FontSize="11.5" Margin="0,2,0,0"
+                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+
+                        <UniformGrid Columns="3" Margin="-3,12,-3,0">
+                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="3">
+                                <StackPanel>
+                                    <TextBlock x:Name="MaskCount" Text="0" FontSize="22" FontWeight="SemiBold" />
+                                    <TextBlock Text="will be masked" Style="{StaticResource Hint}" FontSize="11.5" />
+                                </StackPanel>
+                            </Border>
+                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="3">
+                                <StackPanel>
+                                    <TextBlock x:Name="KeepCount" Text="0" FontSize="22" FontWeight="SemiBold" />
+                                    <TextBlock Text="kept as is" Style="{StaticResource Hint}" FontSize="11.5" />
+                                </StackPanel>
+                            </Border>
+                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="3">
+                                <StackPanel>
+                                    <TextBlock x:Name="ReviewCount" Text="0" FontSize="22" FontWeight="SemiBold" />
+                                    <TextBlock Text="need review" Style="{StaticResource Hint}" FontSize="11.5" />
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <TextBlock Text="CHOOSE WHAT TO MASK" Style="{StaticResource H2}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="112" />
+                                <ColumnDefinition Width="6" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox x:Name="RuleActionBox" SelectedIndex="0">
+                                <ComboBoxItem Content="Mask" />
+                                <ComboBoxItem Content="Keep" ToolTip="Never mask this" />
+                            </ComboBox>
+                            <ComboBox x:Name="RuleKindBox" Grid.Column="2" SelectedIndex="0" SelectionChanged="RuleKind_OnChanged">
+                                <ComboBoxItem Content="keyword or number" />
+                                <ComboBoxItem Content="column" />
+                                <ComboBoxItem Content="row(s)" />
+                            </ComboBox>
+                        </Grid>
+                        <Grid Margin="0,6,0,0">
+                            <TextBox x:Name="RuleValueBox" KeyDown="RuleValue_OnKeyDown" TextChanged="RuleValue_OnTextChanged" />
+                            <TextBlock x:Name="RulePlaceholder" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                       Foreground="{DynamicResource Muted}" Opacity="0.75" />
+                        </Grid>
+                        <Button Content="Add rule" Margin="0,6,0,0" HorizontalContentAlignment="Center" Click="AddRule_OnClick" />
+                        <TextBlock x:Name="RuleHint" Style="{StaticResource Hint}" Margin="0,8,0,0" />
+                        <StackPanel x:Name="ChipsPanel" Margin="0,8,0,0" />
+                        <CheckBox x:Name="HeaderCheck" IsChecked="True" Margin="0,10,0,0" Click="Header_OnClick">
+                            <TextBlock Style="{StaticResource Hint}"
+                                       Text="First row of each table is a header (kept when a column is masked)" />
+                        </CheckBox>
+
+                        <TextBlock Text="DETECTED TYPES" Style="{StaticResource H2}" />
+                        <StackPanel x:Name="TypesPanel" />
+
+                        <TextBlock Text="OUTPUT" Style="{StaticResource H2}" />
+                        <DockPanel>
+                            <TextBlock Text="Placeholders" Style="{StaticResource Hint}" FontSize="12.5" VerticalAlignment="Center"
+                                       Width="84" DockPanel.Dock="Left" />
+                            <ComboBox x:Name="StyleBox" SelectedIndex="0" SelectionChanged="Style_OnChanged">
+                                <ComboBoxItem Content="Tokens, e.g. [PERSON_1]" Tag="token" />
+                                <ComboBoxItem Content="Realistic fake values" Tag="realistic" />
+                            </ComboBox>
+                        </DockPanel>
+
+                        <Button x:Name="SaveBig" Style="{StaticResource PrimaryButton}" Margin="0,14,0,0" Click="Save_OnClick"
+                                Content="Save masked copy" />
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="6" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button Content="Save as…" HorizontalContentAlignment="Center" Click="SaveAs_OnClick" />
+                            <Button Grid.Column="2" Content="Copy masked text" HorizontalContentAlignment="Center" Click="CopyMasked_OnClick"
+                                    ToolTip="Mask with your current choices and copy the text, without saving a file" />
+                        </Grid>
+                        <Button Style="{StaticResource FlatButton}" Margin="0,6,0,0" HorizontalContentAlignment="Center"
+                                Content="Start over with another file" Click="Reset_OnClick" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <!-- Document -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border x:Name="ResultCard" Visibility="Collapsed" Margin="0,0,0,12" Background="{DynamicResource Panel}"
+                        BorderBrush="{DynamicResource Ok}" BorderThickness="4,0,0,0" CornerRadius="4,10,10,4" Padding="16,12">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource FlatButton}" VerticalAlignment="Top" Padding="8,5"
+                                Click="DismissResult_OnClick" ToolTip="Hide">
+                            <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" FontSize="11" Foreground="{DynamicResource Muted}" />
+                        </Button>
+                        <StackPanel>
+                            <TextBlock x:Name="ResultTitle" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock x:Name="ResultPath" Margin="0,4,0,0" FontFamily="{StaticResource MonoFont}" FontSize="12.5"
+                                       TextWrapping="Wrap" />
+                            <TextBlock x:Name="ResultSession" Style="{StaticResource Hint}" Margin="0,4,0,0" />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button x:Name="ResultOpen" Content="Open masked copy" Click="OpenResult_OnClick" Margin="0,0,8,0" />
+                                <Button x:Name="ResultReveal" Content="Show in folder" Click="Reveal_OnClick" Margin="0,0,8,0" />
+                                <Button Content="Copy masked text" Click="CopyLastMasked_OnClick" />
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
+                                       Text="Open the masked copy and read it before sharing it with any model." />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <Border Grid.Row="1" Style="{StaticResource Card}" Padding="16,14,6,6">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <WrapPanel Margin="0,0,10,10">
+                            <Border Background="{DynamicResource Mask}" BorderBrush="{DynamicResource MaskLine}" BorderThickness="0,0,0,2"
+                                    CornerRadius="3,3,0,0" Padding="4,0" Margin="0,0,14,4">
+                                <TextBlock FontSize="12.5"><Run Text="masked" /><Run Text=" TYPE" FontSize="8.5" FontWeight="SemiBold"
+                                    BaselineAlignment="Superscript" Foreground="{DynamicResource MaskInk}" /></TextBlock>
+                            </Border>
+                            <Border BorderBrush="{DynamicResource KeepLine}" BorderThickness="0,0,0,1" Padding="4,0" Margin="0,0,14,4">
+                                <TextBlock Text="kept" FontSize="12.5" Foreground="{DynamicResource Muted}" />
+                            </Border>
+                            <Border Background="{DynamicResource Mask}" BorderBrush="{DynamicResource Review}" BorderThickness="0,0,0,2"
+                                    CornerRadius="3,3,0,0" Padding="4,0" Margin="0,0,14,4">
+                                <TextBlock Text="needs review" FontSize="12.5" />
+                            </Border>
+                            <TextBlock x:Name="LegendText" Style="{StaticResource Hint}" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,0,4" />
+                            <!-- Shown only for long documents: step through them a slice at a time. -->
+                            <StackPanel x:Name="Pager" Orientation="Horizontal" Visibility="Collapsed" Margin="14,0,0,4">
+                                <Button x:Name="PrevPage" Content="Previous" Padding="10,3" Click="PrevPage_OnClick" />
+                                <TextBlock x:Name="PagerText" FontSize="12.5" VerticalAlignment="Center" Margin="10,0" />
+                                <Button x:Name="NextPage" Content="Next" Padding="10,3" Click="NextPage_OnClick" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <Grid x:Name="DocHost" Grid.Row="1" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- Busy overlay -->
+        <Border x:Name="BusyOverlay" Grid.Row="1" Visibility="Collapsed" Background="{DynamicResource Bg}" Opacity="0.82">
+            <TextBlock x:Name="BusyText" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="15"
+                       Foreground="{DynamicResource Muted}" />
+        </Border>
+
+        <!-- "Mask this text everywhere" (appears after selecting text in a text document) -->
+        <Popup x:Name="SelectionPopup" Placement="MousePoint" StaysOpen="False" AllowsTransparency="True"
+               VerticalOffset="14" PopupAnimation="Fade">
+            <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource LineStrong}" BorderThickness="1"
+                    CornerRadius="8" Padding="5" Margin="6">
+                <StackPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource PrimaryButton}" Padding="12,6" Content="Mask this text everywhere"
+                            Click="MaskSelection_OnClick" />
+                    <Button Style="{StaticResource FlatButton}" Margin="4,0,0,0" Content="Keep everywhere"
+                            Click="KeepSelection_OnClick" />
+                </StackPanel>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

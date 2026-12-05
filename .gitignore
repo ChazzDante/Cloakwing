@@ -1,0 +1,21 @@
+# Build outputs (generated)
+**/bin/
+**/obj/
+*.user
+.vs/
+out/
+
+# Transient export artifacts (regenerate with scripts/export_onnx.py)
+models/bert-lite/bert-lite.onnx.data
+models/bert-lite/.cache/
+
+# Keep the bundled runtime assets (do NOT ignore):
+#   models/bert-lite/bert-lite-int8.onnx, vocab.txt
+#   tessdata/eng.traineddata
+#   rules/*.yaml
+#   legal/
+
+installer/obj/
+
+# Office lock files
+~$*

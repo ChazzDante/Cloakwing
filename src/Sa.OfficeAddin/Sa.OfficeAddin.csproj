@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Word/Excel sidebar. Office loads COM add-ins through .NET Framework, so this targets net48.
+       It talks to the host over the named pipe. When the host cannot be reached it runs Sa.Core
+       in-process with rules only (build spec D7). Anything native (the name model, the vault)
+       stays in the host. It is installed in its own "Addin" folder, apart from the app, because
+       it carries .NET Framework builds of libraries the app also has.
+       Register with scripts\register-office-addin.ps1. -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <Nullable>disable</Nullable>
+    <RootNamespace>Cloakwing.OfficeAddIn</RootNamespace>
+    <!-- The DLL and ProgIds keep their names so an existing registration still resolves. -->
+    <AssemblyName>Cloakwing.OfficeAddIn</AssemblyName>
+    <AssemblyTitle>Cloakwing Office add-in</AssemblyTitle>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Security" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="UIAutomationClient" />
+    <Reference Include="UIAutomationTypes" />
+    <Reference Include="WindowsBase" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Pure managed, netstandard2.0: safe inside 32-bit and 64-bit Office. No native code. -->
+    <ProjectReference Include="..\Sa.Core\Sa.Core.csproj" />
+    <ProjectReference Include="..\Sa.Documents\Sa.Documents.csproj" />
+  </ItemGroup>
+</Project>

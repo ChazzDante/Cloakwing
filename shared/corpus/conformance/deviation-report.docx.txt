@@ -1,0 +1,8 @@
+Deviation Report
+Root cause: a temperature excursion in the storage refrigerator (limit 2 to 8 C).
+Reviewed by Samuel Idowu and Katarzyna Wojcik.	Site: 41 Quarry Hill Road, Northfield, VT 05000
+Contact: alan.greaves@northfield.example.org
+Corrective action: retrain staff. Affected participant SSN 912-34-5678. Patient Mrs. Maria Okafor-Lindt was informed.
+Approved: Dr. Samuel Idowu, MD
+Prepared by Dr. Alan Greaves
+Questions: 555-014-2233

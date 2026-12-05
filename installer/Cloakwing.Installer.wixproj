@@ -1,0 +1,16 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <!-- Per-user MSI (no administrator rights). Built by scripts\build-installer.ps1, which first
+       publishes the app into out\stage; this project packages that folder as it is. -->
+  <PropertyGroup>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">1.0.0</ProductVersion>
+    <OutputName>Cloakwing-$(ProductVersion)</OutputName>
+    <OutputPath>out\</OutputPath>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <StageDir Condition="'$(StageDir)' == ''">$(MSBuildThisFileDirectory)out\stage</StageDir>
+    <DefineConstants>StageDir=$(StageDir);ProductVersion=$(ProductVersion)</DefineConstants>
+    <!-- Validation rules that assume a per-machine install: files in the user's profile keyed on
+         a file, and folders there without explicit remove entries. Expected for a per-user MSI. -->
+    <SuppressIces>ICE38;ICE64;ICE91;ICE60;ICE61</SuppressIces>
+    <SuppressPdbOutput>true</SuppressPdbOutput>
+  </PropertyGroup>
+</Project>

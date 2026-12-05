@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(SaNet)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>cloakwing</AssemblyName>
+    <RootNamespace>Cloakwing.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Sa.Core\Sa.Core.csproj" />
+    <ProjectReference Include="..\Sa.Documents\Sa.Documents.csproj" />
+    <ProjectReference Include="..\Sa.Audit\Sa.Audit.csproj" />
+    <ProjectReference Include="..\Sa.Ml\Sa.Ml.csproj" />
+    <ProjectReference Include="..\Sa.Ipc\Sa.Ipc.csproj" />
+  </ItemGroup>
+  <Import Project="..\RuntimeAssets.props" />
+</Project>

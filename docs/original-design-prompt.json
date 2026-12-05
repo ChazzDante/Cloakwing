@@ -1,0 +1,223 @@
+{
+  "prompt_version": "1.1",
+  "role": "You are a senior software architect and engineer specializing in offline privacy tooling, Windows desktop development, document processing (OpenXML), local NLP, and GxP/HIPAA-regulated software validation.",
+  "task": "Design and implement 'Cloakwing': an offline Windows application that detects and masks sensitive information (PHI, PII, GxP data, confidential corporate content, SOP details) in documents and text, replaces it with consistent realistic placeholders so the content can be safely used with LLMs, and restores (rehydrates) original values in LLM responses locally. The masking engine must plug into common LLM clients and into Windows/Microsoft Office products, intended to be published to the Microsoft Store.",
+  "project": {
+    "name": "Cloakwing",
+    "one_line_summary": "A local, offline masking layer between sensitive documents and any LLM.",
+    "primary_users": [
+      "analysts and scientists in GLP/GMP/GCP labs",
+      "Healthcare and clinical research staff handling PHI",
+      "Corporate staff handling confidential SOPs, contracts, and internal documents"
+    ],
+    "core_workflow": [
+      "1. User selects text, a document, a file or a folder (in Office, Explorer, browser, or the app).",
+      "2. Engine detects sensitive entities using a deterministic rules layer plus a local BERT-Lite model and Tesseract's LSTM engine for PDF or images.",
+      "3. User reviews and approves detections in a side-by-side review UI (optional auto-approve for rule-only hits per policy).",
+      "4. Approved entities are replaced with consistent, format-preserving placeholders; mapping stored in an encrypted local vault.",
+      "5. Masked content is sent to the LLM via the chosen integration.",
+      "6. LLM response is rehydrated locally: placeholders are swapped back to the original values for the user only.",
+      "7. Every action is written to a tamper-evident audit log."
+    ]
+  },
+  "hard_constraints": {
+    "offline_first": "All detection, masking, vault storage, and rehydration must run 100% locally with no network calls. Only the masked payload may ever leave the machine, and only through an integration the user explicitly invokes.",
+    "hardware": "Must run on consumer-grade Windows 10/11 x64 desktops and laptops: CPU-only, 8 GB RAM minimum, no GPU required. Optional GPU/NPU acceleration via ONNX Runtime DirectML if present.",
+    "distribution": "Single signed MSI installer plus an MSIX package; supports silent install and Group Policy/Intune deployment; no admin rights required for per-user install.",
+    "determinism": "Given the same input, configuration version, and model version, output must be identical. Configuration and model files are versioned and hash-locked.",
+    "no_telemetry": "No telemetry by default. Any diagnostic export is manual, user-initiated, and itself masked.",
+    "recall_over_precision": "Detection is tuned to minimize false negatives; over-masking is acceptable, under-masking is not."
+  },
+  "detection_engine": {
+    "architecture": "Hybrid pipeline: deterministic rules form the validated core; ML BERT-Lite acts as a recall safety net whose findings are flagged for review. Tesseract's LSTM scans PDF's or images which feed into the deterministic layer pipeline, flagged findings are blackouted/redacted with a mask",
+    "layers": [
+      {
+        "name": "document_parser",
+        "description": "Extract text from documents while preserving structure and formatting, then map replacements back. Route image-based content to the ocr_layer.",
+        "formats": ["docx", "xlsx", "pptx", "pdf (text layer and scanned)", "png", "jpg/jpeg", "tiff (multi-page)", "bmp", "txt", "csv", "md", "eml/msg", "clipboard text and images"],
+        "requirements": [
+          "Handle Word run-splitting: reconstruct logical text across runs, detect, then write replacements back without breaking formatting.",
+          "Process headers, footers, comments, tracked changes, footnotes, text boxes, document properties/metadata, embedded objects, sheet names, cell comments, hidden sheets, and speaker notes.",
+          "Strip or mask author, last-modified-by, and custom document properties.",
+          "Classify each PDF page as text-layer, image-only, or mixed; send image-only and mixed pages to the ocr_layer.",
+          "Extract images embedded in docx/xlsx/pptx/eml and send them to the ocr_layer; replace each with its redacted version in the output.",
+          "Strip image metadata (EXIF, XMP, IPTC, GPS) from every output image."
+        ]
+      },
+      {
+        "name": "ocr_layer",
+        "description": "Local OCR for PDFs and images using Tesseract's LSTM engine (OEM 1). Produces text plus word-level bounding boxes and confidence scores that feed the rules_engine and BERT-Lite model like any other text.",
+        "engine": "Tesseract 5.x, LSTM-only mode, bundled tessdata_best language models (English by default; additional languages installable offline as signed packs).",
+        "preprocessing": ["Deskew", "Denoise", "Binarization", "DPI normalization to 300 DPI", "Orientation and script detection"],
+        "requirements": [
+          "Keep a mapping from every character offset in the OCR text back to its pixel bounding box so detected spans can be redacted on the image.",
+          "Words below a configurable confidence threshold are flagged 'low OCR confidence – review'. Pages with low average confidence are flagged as a whole and cannot be auto-approved.",
+          "Handwriting, stamps, signatures, and barcodes/QR codes are not reliably read by Tesseract: detect these regions (signature/handwriting heuristics plus a local barcode decoder) and flag or redact them by policy.",
+          "Run fully offline; no cloud OCR fallback."
+        ]
+      },
+      {
+        "name": "rules_engine",
+        "description": "Deterministic, auditable detectors. Runs on native text and on OCR text.",
+        "detectors": [
+          "Regex + checksum validators: SSN, MRN patterns, phone, email, IP, URL, dates, ZIP, credit/account numbers (detect-only), NPI, DEA, license numbers",
+          "HIPAA Safe Harbor 18 identifiers as baseline checklist",
+          "GxP identifiers: sample IDs, accession numbers, lot/batch numbers, protocol numbers, study IDs, instrument IDs, deviation/CAPA numbers, SOP numbers",
+          "Organization-editable dictionaries: sponsor/client names, compound codes, project code names, employee directory names, site names, product names",
+          "Context rules: keyword proximity (e.g., 'Patient:', 'Subject ID', 'Lot#') to raise confidence",
+          "OCR-tolerant matching: on OCR text, also match common character confusions (0/O, 1/l/I, 5/S, 8/B, rn/m) and broken whitespace so OCR errors do not cause missed identifiers"
+        ],
+        "config_format": "Human-readable YAML/JSON rule packs, digitally signed and versioned, importable by IT admins."
+      },
+      {
+        "name": "bert_lite_model",
+        "description": "Compact local BERT-family transformer ('BERT-Lite') for named-entity recognition in free text (person names, organizations, locations, facilities). Acts as the recall safety net behind the rules engine.",
+        "candidates": ["ALBERT-base ('A Lite BERT')", "MobileBERT", "TinyBERT / DistilBERT", "BERT-small"],
+        "training": "Fine-tune on de-identification NER data (e.g., i2b2/n2c2 de-id corpora under their data use agreements) plus synthetic PHI/GxP documents, including OCR-noised copies so the model tolerates OCR errors.",
+        "runtime": "ONNX Runtime, INT8 quantized, CPU, target < 500 MB RAM and < 1 s per page of text on a mid-range CPU",
+        "behavior": "Model-only detections are marked 'needs review' and are never silently applied unless policy allows."
+      },
+      {
+        "name": "resolver",
+        "description": "Merge overlapping spans across layers (rules, BERT-Lite, OCR-derived), pick entity type, assign confidence, and apply allow-lists (e.g., public drug names, regulatory body names) to reduce false positives. Combine OCR confidence with detection confidence when ranking items for review."
+      }
+    ]
+  },
+  "masking_outputs": {
+    "text_content": "Text-based content (docx, xlsx, pptx, txt, csv, md, eml, PDF text layer when the output is text for an LLM) is pseudonymized with consistent placeholders as described in 'pseudonymization'.",
+    "image_content": {
+      "method": "Approved detections in images and scanned pages are blacked out: solid opaque boxes are drawn over the OCR bounding boxes (with configurable padding) and burned into the pixels.",
+      "requirements": [
+        "Redaction is destructive and irreversible in the output: flatten the image; never use layers, annotations, or transparency.",
+        "Redacted images are not rehydratable; the original is never exported. Optionally a label (e.g., [PERSON_A]) may be drawn inside or beside the black box so the LLM can still reason about what was removed, and that label is recorded in the vault."
+      ]
+    },
+    "pdf_content": {
+      "method": "True PDF redaction, not a visual overlay.",
+      "requirements": [
+        "Remove the underlying text objects, glyphs, and image pixels under each redaction area, then draw the black box.",
+        "Remove or regenerate the hidden OCR text layer so it does not contain redacted values.",
+        "Strip PDF metadata, XMP, bookmarks, annotations, form-field values, attachments, and JavaScript that may contain sensitive data.",
+        "Post-redaction verification: re-extract all text and re-OCR the output; fail the export if any redacted value is still found."
+      ]
+    },
+    "llm_hand_off": "For LLM use, the user may send the redacted file, the pseudonymized text extracted from it, or both."
+  },
+  "pseudonymization": {
+    "strategy": "Consistent, format-preserving surrogates for text content. Images and scanned pages use blackout redaction (see masking_outputs).",
+    "rules": [
+      "Same original value maps to the same placeholder within a session and, optionally, across a project, including across native text and OCR text.",
+      "Placeholders preserve type and shape: names -> realistic fake names or tokens like [PERSON_A]; MRN -> fake MRN of the same format; dates -> shifted by a consistent per-project offset to preserve intervals.",
+      "User-selectable style: readable tokens ([PERSON_A], [SPONSOR_1]) or realistic synthetic values.",
+      "Prevent collisions with real-looking values that already exist in the document."
+    ],
+    "vault": {
+      "storage": "Local encrypted SQLite (SQLCipher) or DPAPI-protected store, scoped per user and per project, stored in the app's per-user data folder (packaged app LocalState when installed as MSIX).",
+      "retention": "Configurable expiry and secure wipe.",
+      "rehydration": "Restore originals in LLM text responses, including fuzzy matching when the LLM slightly alters a placeholder (e.g., 'Person A' vs '[PERSON_A]'). Redacted images are never rehydrated."
+    }
+  },
+  "integrations": {
+    "design_principle": "One core engine exposed through a local service (named pipe + localhost-only HTTP bound to 127.0.0.1 with a per-session token); every integration is a thin client of that service. Every integration must work when the app is installed from the Microsoft Store (MSIX); flag any that need a separate installer or store listing.",
+    "llm_integrations": [
+      {
+        "name": "MCP server",
+        "targets": ["Claude Desktop / Claude Code", "ChatGPT (MCP connectors)", "Microsoft Copilot Studio", "Gemini CLI", "VS Code / GitHub Copilot agent mode", "any MCP-capable client"],
+        "tools_to_expose": [
+          "mask_text(text, policy) -> masked_text, session_id",
+          "mask_file(path, policy) -> masked_file_path, session_id (PDF/images return a redacted file plus optional pseudonymized text extract)",
+          "rehydrate(text, session_id) -> original_text (local display only; text only)",
+          "list_detections(session_id) -> detections including source layer (rules, bert_lite, ocr) and OCR confidence",
+          "get_policy()"
+        ],
+        "packaging": "Ship the MCP server as a local executable inside the MSIX package with an app execution alias so MCP clients can launch it by name.",
+        "security_note": "Rehydrated output must be shown to the user locally and never returned to the remote model context."
+      },
+      {
+        "name": "Local LLM proxy",
+        "description": "OpenAI-compatible and Anthropic-compatible local proxy endpoints. Apps point their base URL at the proxy; requests are masked before forwarding and responses rehydrated on return. Image attachments in requests are OCR-redacted before forwarding.",
+        "targets": ["OpenAI API", "Anthropic API", "Azure OpenAI", "Google Gemini API", "local models via Ollama / LM Studio"]
+      },
+      {
+        "name": "Browser extension",
+        "targets": ["Edge", "Chrome", "Firefox"],
+        "behavior": "Intercept paste and file upload (including images and PDFs) on chatgpt.com, claude.ai, gemini.google.com, copilot.microsoft.com and admin-configured domains; offer 'Mask before sending'; rehydrate highlighted response text on demand. Communicates with the local engine via native messaging only.",
+        "distribution": "Published separately to Microsoft Edge Add-ons, Chrome Web Store, and Firefox Add-ons. Verify that native-messaging host registration works from an MSIX install (registry virtualization may require a registration step on first run)."
+      },
+      {
+        "name": "Clipboard guard",
+        "description": "Global hotkey (e.g., Ctrl+Shift+M) to mask clipboard contents in place, and Ctrl+Shift+R to rehydrate. Clipboard images are OCR-redacted. Works with any app, including desktop LLM clients."
+      }
+    ],
+    "windows_integrations": [
+      {
+        "name": "Microsoft Office add-in",
+        "apps": ["Word", "Excel", "PowerPoint", "Outlook"],
+        "technology": "COM add-in (works fully offline) as primary, registered through the MSIX package's COM/Office add-in extensions; optional Office.js add-in published to Microsoft AppSource for Microsoft 365 web clients. Verify current Microsoft Store and MSIX support for Office COM/VSTO add-ins early, since this is the highest packaging risk.",
+        "features": ["Ribbon tab: Scan, Review, Mask, Export Masked Copy, Rehydrate", "Task pane review UI", "Embedded images and inserted scans are OCR-redacted in the exported copy", "Outlook: mask email body and redact attachments (including PDFs and images) before forwarding or pasting into an LLM"]
+      },
+      {
+        "name": "File Explorer context menu",
+        "features": ["Right-click -> 'Create masked copy' (documents) or 'Create redacted copy' (PDFs/images)", "Batch masking of folders", "Windows 11 modern context menu registered via the MSIX package (desktop file explorer context menu extension)"]
+      },
+      {
+        "name": "Windows Share target and Send To",
+        "description": "Share or Send To 'Cloakwing' to produce a masked or redacted copy. Share target is declared in the MSIX manifest."
+      },
+      {
+        "name": "Microsoft 365 Copilot",
+        "description": "Expose masking as a Copilot Studio connector/MCP tool and a declarative agent so users can request masked versions before prompting. Note: cannot intercept Copilot's internal tenant data access; document this limitation."
+      },
+      {
+        "name": "CLI and PowerShell module",
+        "commands": ["sa mask <file|folder> --policy <name>", "sa redact <pdf|image|folder> --policy <name> [--label]", "sa rehydrate <file> --session <id>", "sa scan <path> --report"],
+        "use": "Automation, scripting, and IT pipelines. Exposed via an MSIX app execution alias."
+      }
+    ]
+  },
+  "microsoft_store_publication": {
+    "package": "MSIX desktop app (full-trust Win32/.NET) submitted through Microsoft Partner Center; the same signed MSIX is also offered for sideloading and Intune deployment, with the MSI for enterprises that block the Store.",
+    "requirements": [
+      "Meet Microsoft Store policies and certification: privacy policy URL (required even with no data collection), accurate description of offline/no-telemetry behavior, age rating, and declared restricted capabilities (e.g., runFullTrust) with justification.",
+      "Bundle all models (BERT-Lite ONNX, Tesseract tessdata) inside the package or as optional packages; no download on first run so the app works offline right after install.",
+      "Keep the package size reasonable: quantized models, only the default OCR language bundled, more languages as optional packages.",
+      "Plan updates through Store updates; models and rule packs are versioned with the app so validated configurations stay locked.",
+      "Third-party license compliance and notices: Tesseract (Apache 2.0), ONNX Runtime (MIT), model weights and training data licenses. Avoid AGPL libraries (e.g., iText, MuPDF) unless commercially licensed."
+    ]
+  },
+  "compliance_and_validation": {
+    "frameworks": ["HIPAA Privacy Rule (Safe Harbor baseline)", "21 CFR Part 11", "EU Annex 11", "GAMP 5 (Category 4/5 guidance)", "ALCOA+ data integrity", "GDPR pseudonymization concepts"],
+    "audit_trail": "Append-only, hash-chained log: user, timestamp, file hash (input and output), policy version, BERT-Lite model version, Tesseract and tessdata versions, detections with source layer, OCR confidence, approvals/rejections, redaction verification result, export events. Exportable for QA review.",
+    "validation_package": "Generate URS, FRS, risk assessment, IQ/OQ test scripts, and a traceability matrix. Provide labeled test corpora with recall/precision reports per entity type for native text, OCR text (clean scans, low-quality scans, photos of documents), and embedded images. Include redaction-leak tests that prove no redacted value can be recovered from output PDFs or images.",
+    "access_control": "Windows authentication; role-based policies (user, reviewer, admin); admin-locked policies via Group Policy/registry or Intune configuration.",
+    "disclaimer_requirement": "UI and docs must state that masking reduces but does not eliminate re-identification risk (quasi-identifiers, rare conditions, small populations), that OCR can miss or misread text (especially handwriting and poor scans), and that human review is required."
+  },
+  "tech_stack_recommendation": {
+    "prototype": "Python + Microsoft Presidio (rules framework) + Hugging Face Transformers (ALBERT/MobileBERT NER) + Tesseract via pytesseract + pypdfium2 for PDF rendering + Pillow/OpenCV for preprocessing and redaction + python-docx/openpyxl/python-pptx to validate detection quality fast.",
+    "production": "C#/.NET 8+ (WinUI 3 or WPF UI), OpenXML SDK, ONNX Runtime (BERT-Lite), Tesseract 5 via a .NET wrapper, PDFium-based rendering plus a permissively licensed PDF library for true redaction, SQLCipher, COM add-in for Office, MCP C# SDK, MSIX packaging for the Microsoft Store plus signed MSI.",
+    "testing": "Synthetic PHI/GxP document corpus including scanned and photographed versions; regression suite locked per release; performance benchmarks for OCR and NER on low-end hardware."
+  },
+  "deliverables_requested": [
+    "1. High-level architecture diagram description and component breakdown",
+    "2. Data-flow diagram showing where data is masked, redacted, stored, and rehydrated, and confirming nothing unmasked leaves the device",
+    "3. Rule pack schema (JSON/YAML) with example rules for PHI and GxP identifiers, including OCR-tolerant patterns",
+    "4. OCR and redaction pipeline design: Tesseract LSTM configuration, preprocessing, offset-to-bounding-box mapping, true PDF redaction, and post-redaction verification",
+    "5. BERT-Lite model selection, fine-tuning plan, ONNX export, and quantization",
+    "6. Local service API specification (named pipe + localhost HTTP) and MCP tool schemas",
+    "7. Office add-in and Explorer integration design within MSIX packaging",
+    "8. Microsoft Store submission checklist (Partner Center, capabilities, privacy policy, certification risks)",
+    "9. Phased roadmap: MVP (Word/Excel + PDF/image OCR redaction + clipboard + MCP), v1 (browser extension, proxy, Outlook, Microsoft Store release), v2 (Copilot Studio, extra OCR languages, handwriting/signature detection, enterprise policy management)",
+    "10. Validation strategy and threat model (STRIDE)",
+    "11. Starter code for the core engine (rules + BERT-Lite + OCR) and one integration"
+  ],
+  "output_format": {
+    "style": "Structured Markdown with headings, tables for comparisons, and code blocks for schemas and code.",
+    "rules": [
+      "State assumptions explicitly.",
+      "Flag any component that would require network access.",
+      "Flag any component that may conflict with Microsoft Store policy or MSIX packaging.",
+      "Prefer deterministic, testable designs over opaque ones.",
+      "Call out regulatory risks and limitations honestly."
+    ]
+  }
+}

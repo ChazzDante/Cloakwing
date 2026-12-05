@@ -1,0 +1,52 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Dark theme. Same keys as Light.xaml. -->
+
+    <!-- Surfaces -->
+    <SolidColorBrush x:Key="Bg" Color="#121517" />
+    <SolidColorBrush x:Key="Panel" Color="#1B1F22" />
+    <SolidColorBrush x:Key="PanelAlt" Color="#20252A" />
+    <SolidColorBrush x:Key="InputBg" Color="#15181B" />
+    <SolidColorBrush x:Key="Hover" Color="#262C31" />
+    <SolidColorBrush x:Key="Pressed" Color="#2E353B" />
+    <SolidColorBrush x:Key="Line" Color="#30363C" />
+    <SolidColorBrush x:Key="LineStrong" Color="#4A535B" />
+
+    <!-- Text -->
+    <SolidColorBrush x:Key="Ink" Color="#E8EAEC" />
+    <SolidColorBrush x:Key="Muted" Color="#9AA4AC" />
+
+    <!-- Brand (crane orange) -->
+    <SolidColorBrush x:Key="Accent" Color="#FE7D09" />
+    <SolidColorBrush x:Key="AccentHover" Color="#FF9434" />
+    <SolidColorBrush x:Key="AccentInk" Color="#1A0F02" />
+    <SolidColorBrush x:Key="AccentSoft" Color="#33230F" />
+    <SolidColorBrush x:Key="Brand" Color="#FE7D09" />
+
+    <!-- Header bar -->
+    <SolidColorBrush x:Key="HeaderBg" Color="#0B0D0E" />
+    <SolidColorBrush x:Key="HeaderInk" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="HeaderMuted" Color="#B4BDC4" />
+    <SolidColorBrush x:Key="HeaderLine" Color="#4A535B" />
+    <SolidColorBrush x:Key="HeaderSel" Color="#262C31" />
+    <SolidColorBrush x:Key="HeaderHover" Color="#1B1F22" />
+
+    <!-- Review highlights -->
+    <SolidColorBrush x:Key="Mask" Color="#5A3D0C" />
+    <SolidColorBrush x:Key="MaskLine" Color="#FFB44A" />
+    <SolidColorBrush x:Key="MaskInk" Color="#FFD79A" />
+    <SolidColorBrush x:Key="Keep" Color="#2A3036" />
+    <SolidColorBrush x:Key="KeepLine" Color="#8A949D" />
+    <SolidColorBrush x:Key="Review" Color="#B9A0FF" />
+    <SolidColorBrush x:Key="CellMask" Color="#2C2412" />
+    <SolidColorBrush x:Key="CellKeep" Color="#20252A" />
+    <SolidColorBrush x:Key="GridHead" Color="#23282D" />
+
+    <!-- Status -->
+    <SolidColorBrush x:Key="NoticeBg" Color="#272114" />
+    <SolidColorBrush x:Key="Danger" Color="#FF8E80" />
+    <SolidColorBrush x:Key="Ok" Color="#5FD3A6" />
+    <SolidColorBrush x:Key="ToastBg" Color="#E8EAEC" />
+    <SolidColorBrush x:Key="ToastInk" Color="#121517" />
+    <SolidColorBrush x:Key="Scroll" Color="#4A535B" />
+</ResourceDictionary>
