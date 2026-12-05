@@ -3,7 +3,7 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>$(SaNet)</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>cloakwing</AssemblyName>
+    <AssemblyName>cloakwing-cli</AssemblyName>
     <RootNamespace>Cloakwing.Cli</RootNamespace>
   </PropertyGroup>
   <ItemGroup>

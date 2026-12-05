@@ -28,7 +28,7 @@ PNG files in `tests/accuracy/out/ui` (sandboxed: scratch registry key and data f
 |---|---|
 | Desktop app (starts the host itself) | `dotnet run --project src/Sa.App -c Release` |
 | Host only | `src\Sa.Host\bin\Release\net11.0-windows\Sa.Host.exe` |
-| Command line | `src\Sa.Cli\bin\Release\net11.0\cloakwing.exe` |
+| Command line | `src\Sa.Cli\bin\Release\net11.0\cloakwing-cli.exe` |
 | MCP server (stdio, needs the host) | `src\Sa.Mcp\bin\Release\net11.0\cloakwing-mcp.exe` |
 | Word/Excel sidebar | build, then `scripts\register-office-addin.ps1` (current user, no admin) |
 

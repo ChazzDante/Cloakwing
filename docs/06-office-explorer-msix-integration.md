@@ -69,7 +69,7 @@ declared there.
 **MSIX notes:**
 
 - Modern context-menu extensions are supported in MSIX via `desktop7:Extension Category="windows.contextMenuHandler"`.
-- The extension is a thin shim that shells out to `cloakwing.exe mask <path>` (app-execution alias) so the
+- The extension is a thin shim that shells out to `cloakwing-cli.exe mask <path>` (app-execution alias) so the
   heavy work stays in the service.
 - **Windows 11 modern menu** requires the `Identity`/sparse-package registration that MSIX provides;
   the classic (IExplorerCommand) path is also available for Windows 10.
@@ -90,7 +90,7 @@ Declared in the MSIX manifest as `AppExecutionAlias`:
 
 | Alias | Executable | Purpose |
 |-------|-----------|---------|
-| `sa` | `cloakwing.exe` | CLI + PowerShell module backend |
+| `cloakwing` | `cloakwing-cli.exe` | CLI + PowerShell module backend |
 | `cloakwing-mcp` | `Cloakwing.Mcp.exe` | MCP server (clients launch by name) |
 | `sa-native` | `Cloakwing.NativeMsg.exe` | Browser-extension native-messaging host |
 
@@ -114,7 +114,7 @@ Cloakwing.msix
  ├── Cloakwing.Service.exe   (engine; on-demand)
  ├── Cloakwing.AddIn.dll     (COM add-in; com:Extension)
  ├── Cloakwing.Mcp.exe       (alias cloakwing-mcp)
- ├── cloakwing.exe                          (alias sa)
+ ├── cloakwing-cli.exe                          (alias cloakwing)
  ├── Cloakwing.NativeMsg.exe (alias sa-native)
  ├── models/bert-ner/bert-ner-int8.onnx
  ├── tessdata/eng.traineddata

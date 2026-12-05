@@ -183,7 +183,7 @@ Cloakwing.exe            WPF shell (review UI, policy editor, settings)
       ├── named pipe:  \\.\pipe\Cloakwing.{sid}
       └── HTTP:        127.0.0.1:{ephemeral port}  (token in Authorization header)
 Cloakwing.Mcp.exe        MCP server (thin client) — app-execution alias "cloakwing-mcp"
-cloakwing.exe                          CLI (app-execution alias "sa")
+cloakwing-cli.exe                          CLI (app-execution alias "cloakwing")
 Cloakwing.AddIn.dll      Office COM add-in (thin client)
 Cloakwing.NativeMsg.exe  browser-extension native-messaging host (thin client)
 ```

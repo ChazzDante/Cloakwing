@@ -2,7 +2,7 @@
 # Mask the synthetic corpus through the same path as the app and score the result.
 # usage: tests/accuracy/run.sh [extra sa flags, e.g. --no-ml]
 cd "$(dirname "$0")/../.." || exit 2
-SA=$(ls src/Sa.Cli/bin/Release/*/cloakwing.exe | head -1)
+SA=$(ls src/Sa.Cli/bin/Release/*/cloakwing-cli.exe | head -1)
 C=shared/corpus/inba109203; O=tests/accuracy/out; mkdir -p "$O"; rc=0
 X=$(ls $C/[!~]*.xlsx); D=$(ls $C/[!~]*.docx); V=$(ls $C/[!~]*.csv)   # [!~]: skip Office lock files
 "$SA" mask "$X" -o "$O/masked.xlsx" "$@" || rc=1

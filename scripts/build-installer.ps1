@@ -42,28 +42,50 @@ $signer = Join-Path $PSScriptRoot "sign-files.ps1"
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Force $stage | Out-Null
 
+# Each project is published to its own folder, then merged, the app first. Windows file names
+# ignore case, so one project's program could silently replace another's (Cloakwing.exe and
+# cloakwing.exe once did). A clash between programs, or between names that differ only in case,
+# stops the build. Other shared files (the .NET runtime) keep the app's copy, which is the
+# Windows desktop runtime and a superset of the command line's.
+$parts = Join-Path $env:TEMP ("cw-publish-" + [guid]::NewGuid().ToString("N"))
 foreach ($project in "src\Sa.App\Sa.App.csproj", "src\Sa.Cli\Sa.Cli.csproj") {
-  dotnet publish (Join-Path $root $project) -c $Configuration -r win-x64 --self-contained true -o $stage -v q -nologo -p:Version=$Version
+  $published = Join-Path $parts ([IO.Path]::GetFileNameWithoutExtension($project))
+  dotnet publish (Join-Path $root $project) -c $Configuration -r win-x64 --self-contained true -o $published -v q -nologo -p:Version=$Version
   if ($LASTEXITCODE -ne 0) { throw "publish failed: $project" }
+  foreach ($file in Get-ChildItem $published -Recurse -File) {
+    $rel = $file.FullName.Substring($published.Length + 1)
+    $dest = Join-Path $stage $rel
+    if (Test-Path $dest) {
+      $existing = (Get-Item $dest).Name
+      $same = (Get-FileHash $dest).Hash -eq (Get-FileHash $file.FullName).Hash
+      if (-not $same -and ($existing -cne $file.Name -or $file.Extension -eq ".exe")) {
+        throw "two projects publish different files named $existing and $rel"
+      }
+      continue
+    }
+    New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null
+    Copy-Item $file.FullName $dest
+  }
 }
+Remove-Item $parts -Recurse -Force
 
-foreach ($needed in "Cloakwing.exe", "Sa.Host.exe", "cloakwing-mcp.exe", "cloakwing.exe", "Addin\Cloakwing.OfficeAddIn.dll", "rules\phipii.yaml", "rules\phipii.yaml.sha256") {
+foreach ($needed in "Cloakwing.exe", "Sa.Host.exe", "cloakwing-mcp.exe", "cloakwing-cli.exe", "Addin\Cloakwing.OfficeAddIn.dll", "rules\phipii.yaml", "rules\phipii.yaml.sha256") {
   if (!(Test-Path (Join-Path $stage $needed))) { throw "missing from the stage folder: $needed" }
 }
 
 # Commands on PATH: small shims, so the install folder itself does not have to be on PATH.
 $bin = Join-Path $stage "bin"
 New-Item -ItemType Directory -Force $bin | Out-Null
-Set-Content (Join-Path $bin "cloakwing.cmd") '@"%~dp0..\cloakwing.exe" %*' -Encoding ascii
+Set-Content (Join-Path $bin "cloakwing.cmd") '@"%~dp0..\cloakwing-cli.exe" %*' -Encoding ascii
 Set-Content (Join-Path $bin "cloakwing-mcp.cmd") '@"%~dp0..\cloakwing-mcp.exe" %*' -Encoding ascii
 
 # The rule packs in the package must match their locks.
-& (Join-Path $stage "cloakwing.exe") policy show | Out-Host
+& (Join-Path $stage "cloakwing-cli.exe") policy show | Out-Host
 if ($LASTEXITCODE -ne 0) { throw "a rule pack in the stage folder does not match its lock" }
 
 # Notices that tell AI assistants not to open the install folder (the engine writes the same ones
 # into the data folder when it starts).
-& (Join-Path $stage "cloakwing.exe") ai-notices $stage | Out-Null
+& (Join-Path $stage "cloakwing-cli.exe") ai-notices $stage | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "could not write the AI notices" }
 
 if ($sign) { & $signer -Path $stage @signing }

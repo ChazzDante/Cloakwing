@@ -7,8 +7,8 @@ step() { echo; echo "=== $1"; }
 
 step "build"
 dotnet build Cloakwing.slnx -c Release -v q -nologo 2>&1 | grep -E " error |rror\(s\)|arning\(s\)" | sort -u
-[ -f src/Sa.Cli/bin/Release/net11.0/cloakwing.exe ] || { echo "build failed"; exit 1; }
-SA=src/Sa.Cli/bin/Release/net11.0/cloakwing.exe
+[ -f src/Sa.Cli/bin/Release/net11.0/cloakwing-cli.exe ] || { echo "build failed"; exit 1; }
+SA=src/Sa.Cli/bin/Release/net11.0/cloakwing-cli.exe
 
 step "rule packs match their locks"
 "$SA" policy show rules || fail=1
