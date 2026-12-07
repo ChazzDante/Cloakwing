@@ -6,5 +6,8 @@
     <Nullable>enable</Nullable>
     <Version>2.0.0</Version>
     <Product>Cloakwing</Product>
+    <!-- Keep the product version a plain "x.y.z" (no "+commit" suffix): SignPath checks that every
+         signed file reports exactly the version being released. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 </Project>

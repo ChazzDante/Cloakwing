@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SignPath artifact configuration for Cloakwing releases.
+  Paste this into SignPath: Project "cloakwing" > Artifact configurations > "installer" > Edit.
+
+  The GitHub artifact is a zip holding one file, Cloakwing.msi. SignPath opens the MSI, signs
+  Cloakwing's own programs and libraries inside it, then signs the MSI itself. Third-party
+  libraries are left as their maintainers shipped them (SignPath Foundation rule: sign only your
+  own code). Every signed file must say it is "Cloakwing" at the version being released.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" />
+  </parameters>
+  <zip-file>
+    <msi-file path="Cloakwing.msi">
+      <pe-file-set product-name="Cloakwing" product-version="${version}">
+        <include path="**/Cloakwing.exe" />
+        <include path="**/Cloakwing.dll" />
+        <include path="**/Cloakwing.OfficeAddIn*.dll" max-matches="unbounded" />
+        <include path="**/cloakwing-*.exe" max-matches="unbounded" />
+        <include path="**/cloakwing-*.dll" max-matches="unbounded" />
+        <include path="**/Sa.*.exe" max-matches="unbounded" />
+        <include path="**/Sa.*.dll" max-matches="unbounded" />
+        <for-each>
+          <authenticode-sign description="Cloakwing" description-url="https://github.com/ChazzDante/Cloakwing" />
+        </for-each>
+      </pe-file-set>
+      <authenticode-sign description="Cloakwing" description-url="https://github.com/ChazzDante/Cloakwing" />
+    </msi-file>
+  </zip-file>
+</artifact-configuration>
