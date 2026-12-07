@@ -1,0 +1,133 @@
+# Builds the Windows installer from a version tag, has SignPath sign it, and drafts a GitHub release.
+#
+#   Release:  git tag v2.0.1 && git push origin v2.0.1
+#   Then:     approve the signing request in SignPath (you get an email), and publish the draft
+#             release this workflow creates.
+#
+# Setup (once) is in docs/10-release-signing.md. Until the SIGNPATH_API_TOKEN secret exists, the
+# workflow still runs and drafts the release with an unsigned installer, clearly marked as such.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to build, like 2.0.1 (no "v"). The release tag v<version> is created when you publish the draft.'
+        required: true
+
+permissions:
+  contents: write   # draft the release
+  actions: read     # lets SignPath read this job's details and download the artifact
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 300
+    env:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+      INPUT_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Work out the version
+        id: version
+        shell: pwsh
+        run: |
+          $v = if ($env:INPUT_VERSION) { $env:INPUT_VERSION } else { $env:GITHUB_REF_NAME -replace '^v', '' }
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "The version must look like 2.0.1, got '$v'." }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Build the installer
+        shell: pwsh
+        run: ./scripts/build-installer.ps1 -Version ${{ steps.version.outputs.version }}
+
+      # SignPath's artifact configuration expects a single file named Cloakwing.msi.
+      - name: Set the installer aside for signing
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force unsigned | Out-Null
+          Copy-Item "installer/out/Cloakwing-${{ steps.version.outputs.version }}.msi" unsigned/Cloakwing.msi
+
+      - name: Upload the unsigned installer
+        id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: Cloakwing-${{ steps.version.outputs.version }}-unsigned
+          path: unsigned/Cloakwing.msi
+          if-no-files-found: error
+
+      - name: Sign with SignPath (waits for your approval)
+        if: env.SIGNPATH_API_TOKEN != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'cloakwing' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG || 'installer' }}
+          github-artifact-id: ${{ steps.upload.outputs.artifact-id }}
+          parameters: |
+            version: "${{ steps.version.outputs.version }}"
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 14400
+          output-artifact-directory: signed
+
+      - name: Check the signature and hash the installer
+        id: collect
+        shell: pwsh
+        run: |
+          $v = "${{ steps.version.outputs.version }}"
+          $signed = Test-Path signed/Cloakwing.msi
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $msi = "dist/Cloakwing-$v.msi"
+          Copy-Item ($(if ($signed) { 'signed/Cloakwing.msi' } else { 'unsigned/Cloakwing.msi' })) $msi
+          if ($signed) {
+            $sig = Get-AuthenticodeSignature $msi
+            if ($sig.Status -ne 'Valid') { throw "The signed installer's signature is $($sig.Status)." }
+            "Signed by: $($sig.SignerCertificate.Subject)"
+          }
+          $hash = (Get-FileHash $msi -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  Cloakwing-$v.msi" | Set-Content "$msi.sha256" -Encoding ascii -NoNewline
+          "signed=$($signed.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          "sha256=$hash" >> $env:GITHUB_OUTPUT
+
+      - name: Draft the GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = "${{ steps.version.outputs.version }}"
+          $repo = "${{ github.repository }}"
+          $signedNote = if ("${{ steps.collect.outputs.signed }}" -eq 'true') {
+            "Signed installer. Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)."
+          } else {
+            "> **Unsigned build.** Windows SmartScreen will warn you. Click **More info → Run anyway**, or build it yourself."
+          }
+          @"
+          ## Install
+
+          Download **Cloakwing-$v.msi** below and run it. It installs for your Windows user only, no admin rights needed.
+
+          $signedNote
+
+          SHA-256: ``${{ steps.collect.outputs.sha256 }}``
+
+          **[Code signing policy](https://github.com/$repo/blob/main/CODE_SIGNING_POLICY.md)** · [User guide](https://github.com/$repo/blob/main/docs/user-guide.md) · [Privacy policy](https://github.com/$repo/blob/main/legal/PRIVACY-POLICY.md)
+
+          ## Support Cloakwing
+
+          Cloakwing is free and always will be. If it saves you time, you can [sponsor its development](https://github.com/sponsors/ChazzDante).
+          "@ | Set-Content release-notes.md -Encoding utf8
+
+          gh release create "v$v" dist/* --repo $repo --draft --title "Cloakwing $v" --notes-file release-notes.md --target "${{ github.sha }}"

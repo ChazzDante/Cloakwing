@@ -38,3 +38,10 @@ scratch registry key, so it won't touch an installed copy of Cloakwing or your r
 
 Follow what's around you. Comments explain why, not what. Messages the user sees should be plain
 English a non-technical person would understand.
+
+## License of contributions
+
+Cloakwing is licensed under the [Apache License 2.0](LICENSE). By opening a pull request you agree
+that your contribution is licensed the same way (section 5 of the license). Every pull request is
+reviewed before it's merged; see the [code signing policy](CODE_SIGNING_POLICY.md) for who reviews
+and approves releases.

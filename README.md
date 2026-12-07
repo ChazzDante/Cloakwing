@@ -1,5 +1,9 @@
 # Cloakwing
 
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/ChazzDante/Cloakwing)](https://github.com/ChazzDante/Cloakwing/releases/latest)
+[![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-db61a2?logo=githubsponsors)](https://github.com/sponsors/ChazzDante)
+
 Hide the names, record numbers and other personal details in a document before you paste it into
 ChatGPT, Claude or Copilot. Get them back when the answer comes in. All of it happens on your own
 computer.
@@ -49,8 +53,11 @@ Open Cloakwing from the Start menu and click **Enable in Word & Excel**. Restart
 you'll see a **Mask document** button on the Home tab. The [user guide](docs/user-guide.md) walks
 through the rest with screenshots.
 
-> The installer isn't code-signed yet, so Windows SmartScreen may warn you the first time. Click
-> **More info → Run anyway**, or build it yourself (below) if you'd rather not trust a binary.
+Releases are code-signed through the SignPath Foundation, built straight from this repository by
+GitHub Actions. See the **[Code signing policy](CODE_SIGNING_POLICY.md)** for what's signed, who
+approves it and how to check a download yourself. New releases can still trigger a SmartScreen
+notice for a while until Windows learns the signature; click **More info → Run anyway**, or build
+it yourself (below) if you'd rather not trust a binary.
 
 **Upgrading from Secure Automation?** Same app, new name. Install over it. Your vault, settings
 and sidebar setting carry over, and documents you masked with the old version still restore.
@@ -143,8 +150,12 @@ straight into more hours on it. Starring the repo and telling a colleague helps 
 
 ## License
 
-[MIT](LICENSE). The bundled pieces (ONNX Runtime, Tesseract, SQLCipher, the BERT model, Open XML
+[Apache License 2.0](LICENSE), copyright Pantelis LLC (see [NOTICE](legal/NOTICE)). Use it, change it
+and ship it, at work or at home, for free. The license also gives you an explicit patent grant.
+The bundled pieces (ONNX Runtime, Tesseract, SQLCipher, the BERT model, Open XML
 SDK and others) keep their own licenses, listed in
 [legal/THIRD-PARTY-NOTICES.md](legal/THIRD-PARTY-NOTICES.md). The privacy policy is in
 [legal/PRIVACY-POLICY.md](legal/PRIVACY-POLICY.md). Short version: the app never sends anything
 anywhere.
+
+Releases: [Code signing policy](CODE_SIGNING_POLICY.md)
