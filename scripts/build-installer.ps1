@@ -42,6 +42,9 @@ $signer = Join-Path $PSScriptRoot "sign-files.ps1"
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Force $stage | Out-Null
 
+# Release builds leave out debug symbols (.pdb) and use neutral source paths
+# (ContinuousIntegrationBuild), so the files carry no trace of the build machine: no user name,
+# no folder layout, no repository URL.
 # Each project is published to its own folder, then merged, the app first. Windows file names
 # ignore case, so one project's program could silently replace another's (Cloakwing.exe and
 # cloakwing.exe once did). A clash between programs, or between names that differ only in case,
@@ -50,7 +53,8 @@ New-Item -ItemType Directory -Force $stage | Out-Null
 $parts = Join-Path $env:TEMP ("cw-publish-" + [guid]::NewGuid().ToString("N"))
 foreach ($project in "src\Sa.App\Sa.App.csproj", "src\Sa.Cli\Sa.Cli.csproj") {
   $published = Join-Path $parts ([IO.Path]::GetFileNameWithoutExtension($project))
-  dotnet publish (Join-Path $root $project) -c $Configuration -r win-x64 --self-contained true -o $published -v q -nologo -p:Version=$Version
+  dotnet publish (Join-Path $root $project) -c $Configuration -r win-x64 --self-contained true -o $published -v q -nologo -p:Version=$Version `
+    -p:DebugType=none -p:DebugSymbols=false -p:ContinuousIntegrationBuild=true
   if ($LASTEXITCODE -ne 0) { throw "publish failed: $project" }
   foreach ($file in Get-ChildItem $published -Recurse -File) {
     $rel = $file.FullName.Substring($published.Length + 1)
@@ -71,6 +75,20 @@ Remove-Item $parts -Recurse -Force
 
 foreach ($needed in "Cloakwing.exe", "Sa.Host.exe", "cloakwing-mcp.exe", "cloakwing-cli.exe", "Addin\Cloakwing.OfficeAddIn.dll", "rules\phipii.yaml", "rules\phipii.yaml.sha256") {
   if (!(Test-Path (Join-Path $stage $needed))) { throw "missing from the stage folder: $needed" }
+}
+
+# Nothing in the package may name the build machine's user folder (it gives away the user name).
+$needle = $env:USERPROFILE
+$latin1 = [Text.Encoding]::GetEncoding(28591)   # one character per byte, so binary files compare exactly
+$patterns = @($needle, $latin1.GetString([Text.Encoding]::Unicode.GetBytes($needle)))
+foreach ($file in Get-ChildItem $stage -Recurse -File) {
+  if ($file.Length -gt 50MB) { continue }   # model and runtime data files, not built here
+  $text = $latin1.GetString([IO.File]::ReadAllBytes($file.FullName))
+  foreach ($pattern in $patterns) {
+    if ($text.IndexOf($pattern, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+      throw "$($file.Name) contains the build machine's user folder ($needle)"
+    }
+  }
 }
 
 # Commands on PATH: small shims, so the install folder itself does not have to be on PATH.
