@@ -89,7 +89,10 @@ donate button all link to https://github.com/sponsors/ChazzDante.
    git tag v2.0.1
    git push origin v2.0.1
    ```
-   (Or Actions → Release → **Run workflow** and type the version.)
+   Only a tag build is sent to SignPath (the signing policy accepts `refs/tags/v*` only).
+   Actions → Release → **Run workflow** builds from a branch and drafts an **unsigned** test
+   release; delete that draft rather than publishing it, or the version's tag will point at an
+   unsigned build.
 2. SignPath emails you. Open the signing request, check it came from the right tag and commit,
    click **Approve**.
 3. The workflow finishes and drafts the release. Open

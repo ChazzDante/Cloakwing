@@ -4,6 +4,9 @@
 #   Then:     approve the signing request in SignPath (you get an email), and publish the draft
 #             release this workflow creates.
 #
+# Only tag builds are sent for signing: the SignPath signing policy accepts refs/tags/v* only.
+# "Run workflow" (manual) builds from a branch and drafts an unsigned test release.
+#
 # Setup (once) is in docs/10-release-signing.md. Until the SIGNPATH_API_TOKEN secret exists, the
 # workflow still runs and drafts the release with an unsigned installer, clearly marked as such.
 
@@ -46,6 +49,10 @@ jobs:
         run: |
           $v = if ($env:INPUT_VERSION) { $env:INPUT_VERSION } else { $env:GITHUB_REF_NAME -replace '^v', '' }
           if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "The version must look like 2.0.1, got '$v'." }
+          # A tag build must build the version its tag names.
+          if ($env:GITHUB_REF -like 'refs/tags/v*' -and $env:GITHUB_REF_NAME -ne "v$v") {
+            throw "Tag $env:GITHUB_REF_NAME does not match version $v."
+          }
           "version=$v" >> $env:GITHUB_OUTPUT
 
       - name: Build the installer
@@ -68,8 +75,8 @@ jobs:
           if-no-files-found: error
 
       - name: Sign with SignPath (waits for your approval)
-        if: env.SIGNPATH_API_TOKEN != ''
-        uses: signpath/github-action-submit-signing-request@v3
+        if: env.SIGNPATH_API_TOKEN != '' && startsWith(github.ref, 'refs/tags/v')
+        uses: signpath/github-action-submit-signing-request@v2
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}

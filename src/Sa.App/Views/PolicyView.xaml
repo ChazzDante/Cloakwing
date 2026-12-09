@@ -96,7 +96,7 @@
                     <TextBlock x:Name="DisclaimerText" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" />
                     <TextBlock Text="LICENSE &amp; THIRD-PARTY NOTICES" Style="{StaticResource H2}" />
                     <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Muted}"
-                               Text="Cloakwing is open source under the MIT License. Bundled components (Tesseract, ONNX Runtime, BERT NER model, SQLCipher, Open XML SDK, PdfPig and others) are distributed under their own licenses — see the legal folder shipped with the app." />
+                               Text="Cloakwing is open source under the Apache License 2.0. Bundled components (Tesseract, ONNX Runtime, BERT NER model, SQLCipher, Open XML SDK, PdfPig and others) are distributed under their own licenses — see the legal folder shipped with the app." />
                     <Button Style="{StaticResource FlatButton}" HorizontalAlignment="Left" Margin="-10,8,0,0" Click="Source_OnClick">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" Foreground="{DynamicResource Accent}" />
