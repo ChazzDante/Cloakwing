@@ -16,8 +16,8 @@
     Trial install (tests): INSTALLDIR=<folder> SASANDBOX=<registry key under HKCU> redirects the
     files and every registry write of the integration step.
 
-    Release builds are signed by SignPath in .github/workflows/release.yml (Cloakwing's own EXEs
-    and DLLs inside the MSI, then the MSI). Local builds are unsigned. See docs/10-release-signing.md.
+    Release builds are signed with Azure Artifact Signing in .github/workflows/release.yml (every
+    EXE and DLL in the stage folder, then the MSI). Local builds are unsigned. See docs/10-release-signing.md.
   -->
   <Package Name="Cloakwing" Manufacturer="Cloakwing" Version="$(var.ProductVersion)"
            UpgradeCode="6F2C0D4E-9B3A-4C57-8E1D-2A7F5B9C3D10" Scope="perUser" Compressed="yes" InstallerVersion="500">

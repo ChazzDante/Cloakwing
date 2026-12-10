@@ -53,11 +53,11 @@ Open Cloakwing from the Start menu and click **Enable in Word & Excel**. Restart
 you'll see a **Mask document** button on the Home tab. The [user guide](docs/user-guide.md) walks
 through the rest with screenshots.
 
-Releases are code-signed through the SignPath Foundation, built straight from this repository by
-GitHub Actions. See the **[Code signing policy](CODE_SIGNING_POLICY.md)** for what's signed, who
-approves it and how to check a download yourself. New releases can still trigger a SmartScreen
-notice for a while until Windows learns the signature; click **More info → Run anyway**, or build
-it yourself (below) if you'd rather not trust a binary.
+Releases are code-signed with Microsoft's Azure Artifact Signing and built straight from this
+repository by GitHub Actions. See the **[Code signing policy](CODE_SIGNING_POLICY.md)** for what's
+signed, who approves it and how to check a download yourself. New releases can still trigger a
+SmartScreen notice for a while until Windows learns the signature; click **More info → Run
+anyway**, or build it yourself (below) if you'd rather not trust a binary.
 
 **Upgrading from Secure Automation?** Same app, new name. Install over it. Your vault, settings
 and sidebar setting carry over, and documents you masked with the old version still restore.
