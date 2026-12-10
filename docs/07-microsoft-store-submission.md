@@ -39,7 +39,10 @@ WiX step (25 files today: the app, engine, CLI, MCP server, Office add-in and th
 libraries; Microsoft's own .NET files are already signed) and the MSI after it, with SHA-256 and an
 RFC 3161 timestamp. `scripts/sign-files.ps1` does the work and can be run on its own.
 
-### Option A: Microsoft Trusted Signing (Azure), the cheapest trusted option
+### Option A: Azure Artifact Signing (formerly Trusted Signing), the cheapest trusted option
+
+This is the option Cloakwing uses. The full setup, including the GitHub release workflow, is in
+[10-release-signing.md](10-release-signing.md).
 
 1. In the Azure portal create a **Trusted Signing account** and complete **identity validation**
    (organisation, or individual developer where offered; it takes from hours to days).

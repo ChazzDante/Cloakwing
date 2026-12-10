@@ -1,28 +1,34 @@
 # Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
-[SignPath Foundation](https://signpath.org).
+Cloakwing releases are code-signed with [Azure Artifact Signing](https://learn.microsoft.com/azure/artifact-signing/),
+Microsoft's managed signing service. The certificate is issued to the project's maintainer,
+**Chazz Jeremie**, after Microsoft verified his identity. That is the publisher name Windows shows
+when you install Cloakwing.
 
 ## What gets signed
 
 Each release on the [Releases page](https://github.com/ChazzDante/Cloakwing/releases) ships one
-Windows installer, `Cloakwing-x.y.z.msi`. Inside it, Cloakwing's own programs and libraries are
-signed (`Cloakwing.exe`, `Sa.Host.exe`, `cloakwing-cli.exe`, `cloakwing-mcp.exe`, the Word/Excel
-add-in and the `Sa.*` libraries), and then the installer itself is signed.
-
-Third-party libraries bundled with Cloakwing (ONNX Runtime, Tesseract, SQLCipher and the others
-in [THIRD-PARTY-NOTICES](legal/THIRD-PARTY-NOTICES.md)) are not signed with this certificate.
-They carry their own maintainers' signatures where those exist.
+Windows installer, `Cloakwing-x.y.z.msi`. Every program and library inside it is signed, then the
+installer itself. That includes Cloakwing's own files (`Cloakwing.exe`, `Sa.Host.exe`,
+`cloakwing-cli.exe`, `cloakwing-mcp.exe`, the Word/Excel add-in and the `Sa.*` libraries) and any
+bundled third-party library that didn't already carry its maintainer's signature (see
+[THIRD-PARTY-NOTICES](legal/THIRD-PARTY-NOTICES.md)). Files that were already signed, such as
+Microsoft's .NET runtime, keep their original signature.
 
 ## How a signed release is made
 
-1. A version tag (`vX.Y.Z`) is pushed to this public repository.
-2. The [Release workflow](.github/workflows/release.yml) builds the installer from that tag on a
-   GitHub-hosted Windows runner. Nothing built on a personal computer is ever signed.
-3. The build is sent to SignPath, which checks that it came from this repository's workflow and
-   that every signed file says it is Cloakwing at that version.
-4. An approver reviews and approves the signing request by hand. Nothing is signed automatically.
-5. The signed installer and its SHA-256 hash are attached to the release.
+1. A version tag (`vX.Y.Z`) is pushed to this repository.
+2. The [Release workflow](.github/workflows/release.yml) starts on a GitHub-hosted Windows runner
+   and waits until the maintainer approves it in GitHub (the protected `release` environment).
+3. It builds the installer from that tag. Nothing built on a personal computer is signed for
+   release.
+4. It signs in to Azure with a short-lived GitHub token that Azure accepts only from this
+   repository's `release` environment. No signing key or password is stored in GitHub or on any
+   computer; the key never leaves Microsoft's hardware security modules.
+5. Every file is signed with SHA-256 and timestamped, so the signature stays valid after the
+   certificate's short lifetime ends.
+6. The workflow checks the signature and attaches the installer and its SHA-256 hash to a draft
+   release, which the maintainer reviews and publishes.
 
 You can check a download yourself in PowerShell:
 
@@ -31,17 +37,17 @@ Get-AuthenticodeSignature .\Cloakwing-2.0.1.msi | Format-List Status, SignerCert
 Get-FileHash .\Cloakwing-2.0.1.msi -Algorithm SHA256
 ```
 
-`Status` should be `Valid` and the signer should be SignPath Foundation. The hash should match the
-one listed on the release.
+`Status` should be `Valid` and the signer should be Chazz Jeremie. The hash should match the one
+listed on the release. If either doesn't match, don't install it, and report it (see below).
 
 ## Team roles
 
 | Role | Who | What they do |
 |---|---|---|
 | Committers and reviewers | [ChazzDante](https://github.com/ChazzDante) | Write and merge changes; review every pull request from outside contributors before it is merged. |
-| Approvers | [ChazzDante](https://github.com/ChazzDante) | Approve each signing request. |
+| Approvers | [ChazzDante](https://github.com/ChazzDante) | Approve each release run and publish the release. |
 
-All team members use multi-factor authentication on GitHub and on SignPath. Outside contributions
+All team members use multi-factor authentication on GitHub and on Microsoft Azure. Outside contributions
 come in only through pull requests, which a committer reviews before merging.
 
 ## Privacy
