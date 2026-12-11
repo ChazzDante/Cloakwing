@@ -205,6 +205,10 @@ jobs:
           }
           $hash = (Get-FileHash $msi -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  Cloakwing-$v.msi" | Set-Content "$msi.sha256" -Encoding ascii -NoNewline
+          # The same signed file under a name that never changes, so the download page and any
+          # other site can link https://github.com/<repo>/releases/latest/download/Cloakwing-Setup.msi
+          # and always start the newest installer straight away.
+          Copy-Item $msi dist/Cloakwing-Setup.msi
           "signed=$($signed.ToString().ToLower())" >> $env:GITHUB_OUTPUT
           "publisher=$publisher" >> $env:GITHUB_OUTPUT
           "sha256=$hash" >> $env:GITHUB_OUTPUT
@@ -228,7 +232,7 @@ jobs:
           @"
           ## Install
 
-          Download **Cloakwing-$v.msi** below and run it. It installs for your Windows user only, no admin rights needed.
+          Download **Cloakwing-$v.msi** below (or `Cloakwing-Setup.msi`, the same file) and run it. It installs for your Windows user only, no admin rights needed.
 
           $signedNote
 

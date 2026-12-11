@@ -79,7 +79,7 @@
         <p class="lede">Cloakwing finds the names, record numbers, dates of birth and other personal details in Word,
           Excel and text files, replaces them with tags, and puts the real values back when the answer comes in.
           Everything happens on your own PC.</p>
-        <a class="btn" id="download" href="https://github.com/ChazzDante/Cloakwing/releases/latest">
+        <a class="btn" id="download" href="https://github.com/ChazzDante/Cloakwing/releases/latest/download/Cloakwing-Setup.msi" download>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>
           <span id="download-label">Download for Windows</span>
         </a>
@@ -144,9 +144,16 @@
 (async () => {
   try {
     const r = await fetch("https://api.github.com/repos/ChazzDante/Cloakwing/releases/latest", { headers: { Accept: "application/vnd.github+json" } });
+    if (r.status === 404) {   // nothing published yet: don't send people to a missing file
+      document.getElementById("download").href = "https://github.com/ChazzDante/Cloakwing/releases";
+      document.getElementById("download").removeAttribute("download");
+      document.getElementById("download-label").textContent = "Coming soon: see releases";
+      return;
+    }
     if (!r.ok) return;
     const rel = await r.json();
-    const msi = (rel.assets || []).find(a => /\.msi$/i.test(a.name));
+    const assets = rel.assets || [];
+    const msi = assets.find(a => a.name === "Cloakwing-Setup.msi") || assets.find(a => /\.msi$/i.test(a.name));
     if (!msi) return;
     const version = rel.tag_name.replace(/^v/, "");
     const mb = Math.round(msi.size / 1048576);
