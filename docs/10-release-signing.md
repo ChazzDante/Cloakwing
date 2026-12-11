@@ -173,7 +173,7 @@ donate button all link to https://github.com/sponsors/ChazzDante.
    release and the download page picks it up within a minute.
    With SignPath: approve the signing request it emails you about.
 3. Check https://github.com/ChazzDante/Cloakwing/releases/latest and
-   https://chazzdante.github.io/Cloakwing/.
+   https://pantelis.us/cloakwing/download/.
 
 ## If signing fails
 

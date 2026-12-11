@@ -27,7 +27,7 @@ They carry their own maintainers' signatures where those exist.
 4. Cloakwing's own files are signed, the installer is built from them, and the installer is
    signed. The workflow refuses to publish if any signature is not valid.
 5. The signed installer and its SHA-256 hash are attached to the release, and the
-   [download page](https://chazzdante.github.io/Cloakwing/) links to it.
+   [download page](https://pantelis.us/cloakwing/download/) serves it straight away.
 
 You can check a download yourself in PowerShell:
 

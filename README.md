@@ -46,7 +46,7 @@ paste in.
 ## Getting it
 
 **The easy way:** download the signed installer from the
-**[Cloakwing download page](https://chazzdante.github.io/Cloakwing/)** (or grab the latest
+**[Cloakwing download page](https://pantelis.us/cloakwing/download/)** (or grab the latest
 `Cloakwing-x.y.z.msi` from [Releases](https://github.com/ChazzDante/Cloakwing/releases/latest))
 and run it. It installs for your
 Windows user only, so you don't need admin rights.
