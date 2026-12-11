@@ -1,14 +1,20 @@
-# Builds the Windows installer from a version tag, has SignPath sign it, and drafts a GitHub release.
+# Builds the Windows installer from a version tag, signs it and publishes a GitHub release.
 #
 #   Release:  git tag v2.0.1 && git push origin v2.0.1
-#   Then:     approve the signing request in SignPath (you get an email), and publish the draft
-#             release this workflow creates.
 #
-# Only tag builds are sent for signing: the SignPath signing policy accepts refs/tags/v* only.
-# "Run workflow" (manual) builds from a branch and drafts an unsigned test release.
+# Signing, first one that is set up (docs/10-release-signing.md):
+#   1. Azure Artifact Signing (Trusted Signing): repository variables AZURE_CLIENT_ID,
+#      AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, AZURE_SIGNING_ENDPOINT, AZURE_SIGNING_ACCOUNT and
+#      AZURE_SIGNING_PROFILE. No secret: GitHub signs in to Azure with OIDC, as the "release"
+#      environment. Cloakwing's own EXEs and DLLs are signed before packaging, then the MSI.
+#   2. SignPath: secret SIGNPATH_API_TOKEN and variable SIGNPATH_ORGANIZATION_ID; you approve each
+#      request in SignPath.
+#   3. Neither: the installer is unsigned and the release stays a draft, clearly marked.
 #
-# Setup (once) is in docs/10-release-signing.md. Until the SIGNPATH_API_TOKEN secret exists, the
-# workflow still runs and drafts the release with an unsigned installer, clearly marked as such.
+# Only tag builds are signed. "Run workflow" (manual) builds from a branch and drafts an unsigned
+# test release; delete it rather than publish it.
+# A signed tag build is published as the latest release straight away; the download page
+# (site/, .github/workflows/pages.yml) always links the latest release's MSI.
 
 name: Release
 
@@ -18,12 +24,13 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to build, like 2.0.1 (no "v"). The release tag v<version> is created when you publish the draft.'
+        description: 'Version to build, like 2.0.1 (no "v"). Builds an unsigned test release.'
         required: true
 
 permissions:
-  contents: write   # draft the release
+  contents: write   # create the release
   actions: read     # lets SignPath read this job's details and download the artifact
+  id-token: write   # lets the job sign in to Azure with OIDC (no stored secret)
 
 concurrency:
   group: release
@@ -33,9 +40,15 @@ jobs:
   release:
     runs-on: windows-latest
     timeout-minutes: 300
+    # The Azure federated credential trusts this environment. Add protection rules to it in
+    # Settings → Environments (allow tags v* only, and a required reviewer if you want to approve
+    # each release by hand).
+    environment: release
     env:
       SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
       INPUT_VERSION: ${{ inputs.version }}
+      IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
+      AZURE_SIGN: ${{ startsWith(github.ref, 'refs/tags/v') && vars.AZURE_SIGNING_ACCOUNT != '' && vars.AZURE_CLIENT_ID != '' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -55,18 +68,98 @@ jobs:
           }
           "version=$v" >> $env:GITHUB_OUTPUT
 
+      - name: Prepare the files to install
+        shell: pwsh
+        run: ./scripts/build-installer.ps1 -Version ${{ steps.version.outputs.version }} -StageOnly
+
+      # ---------- Azure Artifact Signing ----------
+
+      - name: Sign in to Azure (OIDC)
+        if: env.AZURE_SIGN == 'true'
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # Cloakwing's own programs and libraries only (the same set as .signpath/artifact-configuration.xml).
+      # Third-party libraries keep their maintainers' signatures, as CODE_SIGNING_POLICY.md says.
+      - name: List Cloakwing's own files
+        if: env.AZURE_SIGN == 'true'
+        id: own
+        shell: pwsh
+        run: |
+          $stage = (Resolve-Path installer/out/stage).Path
+          $patterns = 'Cloakwing.exe', 'Cloakwing.dll', 'Cloakwing.OfficeAddIn*.dll', 'cloakwing-*.exe', 'cloakwing-*.dll', 'Sa.*.exe', 'Sa.*.dll'
+          $files = Get-ChildItem $stage -Recurse -File -Include $patterns | ForEach-Object FullName | Sort-Object -Unique
+          foreach ($needed in 'Cloakwing.exe', 'Sa.Host.exe', 'cloakwing-cli.exe', 'cloakwing-mcp.exe', 'Cloakwing.OfficeAddIn.dll') {
+            if (-not ($files | Where-Object { (Split-Path $_ -Leaf) -eq $needed })) { throw "nothing to sign named $needed" }
+          }
+          "Signing $($files.Count) files:"; $files
+          $delim = "EOF_" + [guid]::NewGuid().ToString('N')
+          "files<<$delim" >> $env:GITHUB_OUTPUT
+          $files >> $env:GITHUB_OUTPUT
+          $delim >> $env:GITHUB_OUTPUT
+
+      - name: Sign Cloakwing's programs (Azure)
+        if: env.AZURE_SIGN == 'true'
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          files: ${{ steps.own.outputs.files }}
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: Cloakwing
+          description-url: https://github.com/ChazzDante/Cloakwing
+          exclude-environment-credential: true
+          exclude-workload-identity-credential: true
+          exclude-managed-identity-credential: true
+
+      - name: Check the programs are signed
+        if: env.AZURE_SIGN == 'true'
+        shell: pwsh
+        env:
+          FILES: ${{ steps.own.outputs.files }}
+        run: |
+          $bad = $env:FILES -split "`r?`n" | Where-Object { $_ } | Where-Object { (Get-AuthenticodeSignature $_).Status -ne 'Valid' }
+          if ($bad) { throw "not validly signed: $($bad -join ', ')" }
+
       - name: Build the installer
         shell: pwsh
-        run: ./scripts/build-installer.ps1 -Version ${{ steps.version.outputs.version }}
+        run: ./scripts/build-installer.ps1 -Version ${{ steps.version.outputs.version }} -PackageOnly
+
+      - name: Sign the installer (Azure)
+        if: env.AZURE_SIGN == 'true'
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          files: ${{ github.workspace }}\installer\out\Cloakwing-${{ steps.version.outputs.version }}.msi
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: Cloakwing
+          description-url: https://github.com/ChazzDante/Cloakwing
+          exclude-environment-credential: true
+          exclude-workload-identity-credential: true
+          exclude-managed-identity-credential: true
+
+      # ---------- SignPath (used when Azure is not set up) ----------
 
       # SignPath's artifact configuration expects a single file named Cloakwing.msi.
-      - name: Set the installer aside for signing
+      - name: Set the installer aside for SignPath
+        if: env.AZURE_SIGN != 'true'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force unsigned | Out-Null
           Copy-Item "installer/out/Cloakwing-${{ steps.version.outputs.version }}.msi" unsigned/Cloakwing.msi
 
       - name: Upload the unsigned installer
+        if: env.AZURE_SIGN != 'true'
         id: upload
         uses: actions/upload-artifact@v7
         with:
@@ -75,7 +168,7 @@ jobs:
           if-no-files-found: error
 
       - name: Sign with SignPath (waits for your approval)
-        if: env.SIGNPATH_API_TOKEN != '' && startsWith(github.ref, 'refs/tags/v')
+        if: env.AZURE_SIGN != 'true' && env.SIGNPATH_API_TOKEN != '' && env.IS_TAG == 'true'
         uses: signpath/github-action-submit-signing-request@v2
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -90,36 +183,47 @@ jobs:
           wait-for-completion-timeout-in-seconds: 14400
           output-artifact-directory: signed
 
+      # ---------- Release ----------
+
       - name: Check the signature and hash the installer
         id: collect
         shell: pwsh
         run: |
           $v = "${{ steps.version.outputs.version }}"
-          $signed = Test-Path signed/Cloakwing.msi
           New-Item -ItemType Directory -Force dist | Out-Null
           $msi = "dist/Cloakwing-$v.msi"
-          Copy-Item ($(if ($signed) { 'signed/Cloakwing.msi' } else { 'unsigned/Cloakwing.msi' })) $msi
+          $source = if (Test-Path signed/Cloakwing.msi) { 'signed/Cloakwing.msi' } else { "installer/out/Cloakwing-$v.msi" }
+          Copy-Item $source $msi
+          $sig = Get-AuthenticodeSignature $msi
+          $signed = $sig.Status -eq 'Valid'
+          $expectSigned = ($env:AZURE_SIGN -eq 'true') -or (Test-Path signed/Cloakwing.msi)
+          if ($expectSigned -and -not $signed) { throw "The installer should be signed but its signature is $($sig.Status)." }
+          $publisher = ''
           if ($signed) {
-            $sig = Get-AuthenticodeSignature $msi
-            if ($sig.Status -ne 'Valid') { throw "The signed installer's signature is $($sig.Status)." }
+            $publisher = ($sig.SignerCertificate.Subject -split ',\s*' | Where-Object { $_ -like 'CN=*' } | Select-Object -First 1) -replace '^CN=', ''
             "Signed by: $($sig.SignerCertificate.Subject)"
           }
           $hash = (Get-FileHash $msi -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  Cloakwing-$v.msi" | Set-Content "$msi.sha256" -Encoding ascii -NoNewline
           "signed=$($signed.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          "publisher=$publisher" >> $env:GITHUB_OUTPUT
           "sha256=$hash" >> $env:GITHUB_OUTPUT
 
-      - name: Draft the GitHub release
+      - name: Create the GitHub release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          PUBLISHER: ${{ steps.collect.outputs.publisher }}
         run: |
           $v = "${{ steps.version.outputs.version }}"
           $repo = "${{ github.repository }}"
-          $signedNote = if ("${{ steps.collect.outputs.signed }}" -eq 'true') {
-            "Signed installer. Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)."
-          } else {
+          $signed = "${{ steps.collect.outputs.signed }}" -eq 'true'
+          $signedNote = if (-not $signed) {
             "> **Unsigned build.** Windows SmartScreen will warn you. Click **More info → Run anyway**, or build it yourself."
+          } elseif ($env:AZURE_SIGN -eq 'true') {
+            "Signed installer, publisher **$env:PUBLISHER**, through Microsoft Azure Artifact Signing."
+          } else {
+            "Signed installer. Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)."
           }
           @"
           ## Install
@@ -137,4 +241,9 @@ jobs:
           Cloakwing is free and always will be. If it saves you time, you can [sponsor its development](https://github.com/sponsors/ChazzDante).
           "@ | Set-Content release-notes.md -Encoding utf8
 
-          gh release create "v$v" dist/* --repo $repo --draft --title "Cloakwing $v" --notes-file release-notes.md --target "${{ github.sha }}"
+          # A signed tag build goes out as the latest release; anything else stays a draft to check.
+          $publish = $signed -and ($env:IS_TAG -eq 'true')
+          $mode = if ($publish) { @('--latest') } else { @('--draft') }
+          gh release create "v$v" dist/* --repo $repo @mode --title "Cloakwing $v" --notes-file release-notes.md --target "${{ github.sha }}"
+          if ($LASTEXITCODE -ne 0) { throw "could not create the release" }
+          if ($publish) { "Published: https://github.com/$repo/releases/tag/v$v" } else { "Drafted (unsigned or a test build)." }

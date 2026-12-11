@@ -16,6 +16,10 @@
     ... -PfxPath <file.pfx>            (password in SA_PFX_PASSWORD)
 
   Without one, the MSI is built unsigned (local testing).
+
+  CI signs in between two runs instead (.github/workflows/release.yml):
+    ... -StageOnly      prepare installer\out\stage and stop before WiX
+    ... -PackageOnly    package the existing stage folder into the MSI (no publish)
 #>
 param(
   [string]$Version = "2.0.0",
@@ -24,7 +28,9 @@ param(
   [string]$TrustedSigningDlib = "",
   [string]$CertThumbprint = "",
   [string]$PfxPath = "",
-  [switch]$NoTimestamp
+  [switch]$NoTimestamp,
+  [switch]$StageOnly,
+  [switch]$PackageOnly
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
@@ -38,7 +44,9 @@ if ($PfxPath) { $signing.PfxPath = $PfxPath }
 if ($NoTimestamp) { $signing.NoTimestamp = $true }
 $sign = $signing.Count -gt 0 -and -not ($signing.Count -eq 1 -and $NoTimestamp)
 $signer = Join-Path $PSScriptRoot "sign-files.ps1"
+if ($StageOnly -and $PackageOnly) { throw "Choose -StageOnly or -PackageOnly, not both." }
 
+if (-not $PackageOnly) {
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Force $stage | Out-Null
 
@@ -107,6 +115,9 @@ if ($LASTEXITCODE -ne 0) { throw "a rule pack in the stage folder does not match
 if ($LASTEXITCODE -ne 0) { throw "could not write the AI notices" }
 
 if ($sign) { & $signer -Path $stage @signing }
+}
+if ($StageOnly) { "Stage ready: $stage"; return }
+if (!(Test-Path (Join-Path $stage "Cloakwing.exe"))) { throw "no stage folder to package: run with -StageOnly first" }
 
 dotnet build (Join-Path $root "installer\Cloakwing.Installer.wixproj") -c $Configuration -v q -nologo "-p:ProductVersion=$Version" "-p:StageDir=$stage"
 if ($LASTEXITCODE -ne 0) { throw "WiX build failed" }

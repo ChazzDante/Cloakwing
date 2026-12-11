@@ -45,16 +45,18 @@ paste in.
 
 ## Getting it
 
-**The easy way:** grab the latest `Cloakwing-x.y.z.msi` from
-[Releases](https://github.com/ChazzDante/Cloakwing/releases) and run it. It installs for your
+**The easy way:** download the signed installer from the
+**[Cloakwing download page](https://chazzdante.github.io/Cloakwing/)** (or grab the latest
+`Cloakwing-x.y.z.msi` from [Releases](https://github.com/ChazzDante/Cloakwing/releases/latest))
+and run it. It installs for your
 Windows user only, so you don't need admin rights.
 
 Open Cloakwing from the Start menu and click **Enable in Word & Excel**. Restart Word and Excel and
 you'll see a **Mask document** button on the Home tab. The [user guide](docs/user-guide.md) walks
 through the rest with screenshots.
 
-Releases are code-signed through the SignPath Foundation, built straight from this repository by
-GitHub Actions. See the **[Code signing policy](CODE_SIGNING_POLICY.md)** for what's signed, who
+Releases are code-signed with Microsoft Azure Artifact Signing, built straight from this repository
+by GitHub Actions. See the **[Code signing policy](CODE_SIGNING_POLICY.md)** for what's signed, who
 approves it and how to check a download yourself. New releases can still trigger a SmartScreen
 notice for a while until Windows learns the signature; click **More info → Run anyway**, or build
 it yourself (below) if you'd rather not trust a binary.

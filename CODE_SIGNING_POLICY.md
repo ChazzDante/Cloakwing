@@ -1,14 +1,16 @@
 # Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
-[SignPath Foundation](https://signpath.org).
+Cloakwing releases are signed with [Microsoft Azure Artifact Signing](https://azure.microsoft.com/products/artifact-signing)
+(formerly Trusted Signing). The certificate is issued by Microsoft to the publisher after Microsoft
+has verified the publisher's identity, and it chains to the Microsoft Trusted Root Program.
 
 ## What gets signed
 
 Each release on the [Releases page](https://github.com/ChazzDante/Cloakwing/releases) ships one
 Windows installer, `Cloakwing-x.y.z.msi`. Inside it, Cloakwing's own programs and libraries are
 signed (`Cloakwing.exe`, `Sa.Host.exe`, `cloakwing-cli.exe`, `cloakwing-mcp.exe`, the Word/Excel
-add-in and the `Sa.*` libraries), and then the installer itself is signed.
+add-in and the `Sa.*` libraries), and then the installer itself is signed. Every signature carries
+an RFC 3161 timestamp, so it stays valid after the short-lived signing certificate expires.
 
 Third-party libraries bundled with Cloakwing (ONNX Runtime, Tesseract, SQLCipher and the others
 in [THIRD-PARTY-NOTICES](legal/THIRD-PARTY-NOTICES.md)) are not signed with this certificate.
@@ -19,10 +21,13 @@ They carry their own maintainers' signatures where those exist.
 1. A version tag (`vX.Y.Z`) is pushed to this public repository.
 2. The [Release workflow](.github/workflows/release.yml) builds the installer from that tag on a
    GitHub-hosted Windows runner. Nothing built on a personal computer is ever signed.
-3. The build is sent to SignPath, which checks that it came from this repository's workflow and
-   that every signed file says it is Cloakwing at that version.
-4. An approver reviews and approves the signing request by hand. Nothing is signed automatically.
-5. The signed installer and its SHA-256 hash are attached to the release.
+3. The workflow signs in to Azure with a short-lived OIDC token that Azure accepts only from this
+   repository's `release` environment. No signing key or password is stored in GitHub, and the
+   private key never leaves Microsoft's hardware security modules.
+4. Cloakwing's own files are signed, the installer is built from them, and the installer is
+   signed. The workflow refuses to publish if any signature is not valid.
+5. The signed installer and its SHA-256 hash are attached to the release, and the
+   [download page](https://chazzdante.github.io/Cloakwing/) links to it.
 
 You can check a download yourself in PowerShell:
 
@@ -31,8 +36,8 @@ Get-AuthenticodeSignature .\Cloakwing-2.0.1.msi | Format-List Status, SignerCert
 Get-FileHash .\Cloakwing-2.0.1.msi -Algorithm SHA256
 ```
 
-`Status` should be `Valid` and the signer should be SignPath Foundation. The hash should match the
-one listed on the release.
+`Status` should be `Valid` and the signer should be the publisher named on the release. The hash
+should match the one listed on the release.
 
 ## Team roles
 
@@ -41,7 +46,7 @@ one listed on the release.
 | Committers and reviewers | [ChazzDante](https://github.com/ChazzDante) | Write and merge changes; review every pull request from outside contributors before it is merged. |
 | Approvers | [ChazzDante](https://github.com/ChazzDante) | Approve each signing request. |
 
-All team members use multi-factor authentication on GitHub and on SignPath. Outside contributions
+All team members use multi-factor authentication on GitHub and on Azure. Outside contributions
 come in only through pull requests, which a committer reviews before merging.
 
 ## Privacy
