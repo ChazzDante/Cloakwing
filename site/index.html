@@ -113,7 +113,7 @@
       </ol>
       <p id="verify" hidden>Check the download in PowerShell:
         <code>Get-FileHash .\<span id="verify-file"></span> -Algorithm SHA256</code> should print
-        <code id="verify-hash"></code>, and <code>Get-AuthenticodeSignature .\<span id="verify-file2"></span></code> should say <code>Valid</code>.</p>
+        <code id="verify-hash"></code><span id="verify-sig" hidden>, and <code>Get-AuthenticodeSignature .\<span id="verify-file2"></span></code> should say <code>Valid</code></span>.</p>
     </div>
   </section>
 
@@ -173,6 +173,7 @@
     if (hash) {
       document.getElementById("verify-file").textContent = msi.name;
       document.getElementById("verify-file2").textContent = msi.name;
+      document.getElementById("verify-sig").hidden = !signed;
       document.getElementById("verify-hash").textContent = hash;
       document.getElementById("verify").hidden = false;
     }

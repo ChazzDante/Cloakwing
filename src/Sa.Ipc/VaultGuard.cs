@@ -15,15 +15,23 @@ namespace Cloakwing.Client;
 ///  - the data and install folders carry <see cref="AgentNotice"/> files (AGENTS.md, CLAUDE.md and
 ///    the AI tools' ignore files), so an assistant browsing them is told plainly not to open them.
 /// Development builds (run from a build folder) are not restricted, unless SA_ENFORCE_VAULT_GUARD=1.
+/// A release package that is not installed by the MSI (the Claude plugin, which Claude unpacks
+/// wherever it keeps plugins) carries a <see cref="MarkerFile"/> next to the engine instead: with
+/// it the guard is always on, whatever the environment says.
 /// </summary>
 public static class VaultGuard
 {
     /// <summary>The engine methods that read original values out of the vault.</summary>
     public static readonly string[] VaultMethods = { "rehydrate", "rehydrate_file", "rehydrate.text" };
 
-    /// <summary>True for an installed copy (or when SA_ENFORCE_VAULT_GUARD=1).</summary>
+    /// <summary>Marks a release package whose folder is not one of the install roots.</summary>
+    public const string MarkerFile = "vault-guard.on";
+
+    /// <summary>True for an installed copy or a marked package (or when SA_ENFORCE_VAULT_GUARD=1).</summary>
     public static bool Enforced(string baseDirectory)
     {
+        try { if (File.Exists(Path.Combine(baseDirectory, MarkerFile))) return true; }
+        catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is IOException) { }
         string flag = Environment.GetEnvironmentVariable("SA_ENFORCE_VAULT_GUARD") ?? "";
         if (flag == "1") return true;
         if (flag == "0") return false;
@@ -58,8 +66,12 @@ public static class VaultGuard
         string name = Path.GetFileName(callerExe);
         if (name.Equals("WINWORD.EXE", StringComparison.OrdinalIgnoreCase) || name.Equals("EXCEL.EXE", StringComparison.OrdinalIgnoreCase))
             return true;
-        string app = Path.Combine(installDirectory, "Cloakwing.exe");
-        return string.Equals(Full(callerExe!).TrimEnd('\\'), Full(app).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+        // The app beside this engine, or the installed app (when the engine running is the Claude
+        // plugin's, the installed app still talks to it).
+        string caller = Full(callerExe!).TrimEnd('\\');
+        foreach (string dir in new[] { installDirectory, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Cloakwing") })
+            if (string.Equals(caller, Full(Path.Combine(dir, "Cloakwing.exe")).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
     }
 
     /// <summary>What a refused caller is told. Written so an AI assistant relaying it stops.</summary>

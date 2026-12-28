@@ -11,7 +11,6 @@
   signing methods of scripts\sign-files.ps1. Every unsigned EXE and DLL in the stage folder is
   signed before the WiX step, and the MSI after it. See docs\store-submission.md.
 
-    ... -TrustedSigningMetadata <metadata.json> -TrustedSigningDlib <Azure.CodeSigning.Dlib.dll>
     ... -CertThumbprint <thumbprint>
     ... -PfxPath <file.pfx>            (password in SA_PFX_PASSWORD)
 
@@ -24,8 +23,6 @@
 param(
   [string]$Version = "2.0.0",
   [string]$Configuration = "Release",
-  [string]$TrustedSigningMetadata = "",
-  [string]$TrustedSigningDlib = "",
   [string]$CertThumbprint = "",
   [string]$PfxPath = "",
   [switch]$NoTimestamp,
@@ -38,7 +35,6 @@ $out = Join-Path $root "installer\out"
 $stage = Join-Path $out "stage"
 
 $signing = @{}
-if ($TrustedSigningMetadata) { $signing.TrustedSigningMetadata = $TrustedSigningMetadata; $signing.TrustedSigningDlib = $TrustedSigningDlib }
 if ($CertThumbprint) { $signing.CertThumbprint = $CertThumbprint }
 if ($PfxPath) { $signing.PfxPath = $PfxPath }
 if ($NoTimestamp) { $signing.NoTimestamp = $true }
@@ -49,6 +45,15 @@ if ($StageOnly -and $PackageOnly) { throw "Choose -StageOnly or -PackageOnly, no
 if (-not $PackageOnly) {
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Force $stage | Out-Null
+
+# Start from clean Release outputs: an earlier ordinary build (the tests) leaves compiled files
+# with this machine's paths in them, and publish would reuse them instead of compiling again.
+foreach ($project in Get-ChildItem (Join-Path $root "src") -Directory) {
+  foreach ($kind in "bin", "obj") {
+    $dir = Join-Path $project.FullName (Join-Path $kind $Configuration)
+    if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
+  }
+}
 
 # Release builds leave out debug symbols (.pdb) and use neutral source paths
 # (ContinuousIntegrationBuild), so the files carry no trace of the build machine: no user name,

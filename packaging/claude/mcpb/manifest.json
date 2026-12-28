@@ -1,0 +1,32 @@
+{
+  "manifest_version": "0.3",
+  "name": "cloakwing",
+  "display_name": "Cloakwing",
+  "version": "{{VERSION}}",
+  "description": "Mask personal and health details in local files before Claude reads them. Runs entirely on your PC.",
+  "long_description": "Cloakwing replaces names, record numbers, dates of birth, addresses and other personal and health details with placeholders such as [PERSON_1], on your own computer. Claude only sees the masked copy. The originals stay in an encrypted vault that AI tools cannot open; restore them yourself in the Cloakwing app.",
+  "author": { "name": "ChazzDante", "url": "https://github.com/ChazzDante" },
+  "homepage": "https://github.com/ChazzDante/Cloakwing",
+  "repository": { "type": "git", "url": "https://github.com/ChazzDante/Cloakwing" },
+  "support": "https://github.com/ChazzDante/Cloakwing/issues",
+  "license": "Apache-2.0",
+  "icon": "icon.png",
+  "keywords": ["privacy", "phi", "pii", "hipaa", "redaction", "masking"],
+  "server": {
+    "type": "binary",
+    "entry_point": "server/cloakwing-mcp.exe",
+    "mcp_config": {
+      "command": "${__dirname}/server/cloakwing-mcp.exe",
+      "args": []
+    }
+  },
+  "tools": [
+    { "name": "mask_text", "description": "Mask sensitive entities in text." },
+    { "name": "mask_file", "description": "Write a masked copy of a local .txt, .md, .csv, .docx or .xlsx file." },
+    { "name": "list_detections", "description": "List what was found in a masking session, and by which layer." },
+    { "name": "get_policy", "description": "Show the active masking policy and its fingerprint." }
+  ],
+  "compatibility": {
+    "platforms": ["win32"]
+  }
+}

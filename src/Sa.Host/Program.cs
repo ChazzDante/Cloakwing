@@ -28,6 +28,19 @@ if (!createdNew)
     return;
 }
 
+// --exit-with <pid>: stop when that process ends. The MCP server of a Claude plugin passes its
+// own id, so closing Claude leaves no engine running in the background.
+int exitWith = Array.IndexOf(args, "--exit-with") is int at and >= 0 && at + 1 < args.Length && int.TryParse(args[at + 1], out int owner) ? owner : 0;
+if (exitWith > 0)
+{
+    _ = Task.Run(async () =>
+    {
+        try { using var p = System.Diagnostics.Process.GetProcessById(exitWith); await p.WaitForExitAsync(); }
+        catch (ArgumentException) { /* already gone */ }
+        Environment.Exit(0);
+    });
+}
+
 OfficeFormats.Register();   // Word and Excel support (Sa.Documents)
 
 // Everything the host keeps lives in one per-user folder. SA_DATA_DIR redirects it (tests).

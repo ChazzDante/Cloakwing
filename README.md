@@ -45,7 +45,7 @@ paste in.
 
 ## Getting it
 
-**The easy way:** download the signed installer from the
+**The easy way:** download the installer from the
 **[Cloakwing download page](https://chazzdante.github.io/Cloakwing/)** (or grab the latest
 `Cloakwing-x.y.z.msi` from [Releases](https://github.com/ChazzDante/Cloakwing/releases/latest))
 and run it. It installs for your
@@ -55,11 +55,29 @@ Open Cloakwing from the Start menu and click **Enable in Word & Excel**. Restart
 you'll see a **Mask document** button on the Home tab. The [user guide](docs/user-guide.md) walks
 through the rest with screenshots.
 
-Releases are code-signed with Microsoft Azure Artifact Signing, built straight from this repository
-by GitHub Actions. See the **[Code signing policy](CODE_SIGNING_POLICY.md)** for what's signed, who
-approves it and how to check a download yourself. New releases can still trigger a SmartScreen
-notice for a while until Windows learns the signature; click **More info → Run anyway**, or build
-it yourself (below) if you'd rather not trust a binary.
+The installer isn't code-signed yet, so Windows SmartScreen may warn you: click **More info → Run
+anyway**, or build it yourself (below) if you'd rather not trust a binary. Each release lists the
+SHA-256 of every file so you can check your download. The
+**[Code signing policy](CODE_SIGNING_POLICY.md)** says how signing will work once it's set up.
+
+**Just want it inside Claude?** No installer needed. From the same release:
+
+- **Claude Desktop chat:** download `Cloakwing-x.y.z.mcpb` and double-click it, or drag it onto
+  Settings → Extensions.
+- **Claude Code, or Cowork on your PC:** add this repository as a plugin marketplace and install
+  it:
+
+  ```
+  /plugin marketplace add ChazzDante/Cloakwing
+  /plugin install cloakwing@cloakwing
+  ```
+
+  Or download `Cloakwing-claude-plugin-x.y.z.zip` and add it with **Upload plugin**.
+
+Claude then masks a file on your PC before it reads it, and only ever sees the placeholders. To put
+the real values back, you still need the app (Rehydrate tab or the sidebar). Build both packages
+yourself with `scripts\build-claude-plugin.ps1`; [docs/11-claude-plugin.md](docs/11-claude-plugin.md)
+has the details.
 
 **Upgrading from Secure Automation?** Same app, new name. Install over it. Your vault, settings
 and sidebar setting carry over, and documents you masked with the old version still restore.

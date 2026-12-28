@@ -1,0 +1,29 @@
+{
+    "name":  "cloakwing",
+    "owner":  {
+                  "name":  "ChazzDante",
+                  "url":  "https://github.com/ChazzDante"
+              },
+    "description":  "Cloakwing: mask personal and health details on your PC before Claude reads them.",
+    "plugins":  [
+                    {
+                        "name":  "cloakwing",
+                        "displayName":  "Cloakwing",
+                        "description":  "Masks names, record numbers, dates of birth and other personal and health details in local files before Claude reads them. Windows, runs entirely on your PC.",
+                        "version":  "2.0.0",
+                        "category":  "security",
+                        "tags":  [
+                                     "privacy",
+                                     "phi",
+                                     "pii",
+                                     "hipaa",
+                                     "windows"
+                                 ],
+                        "source":  {
+                                       "source":  "archive",
+                                       "url":  "https://github.com/ChazzDante/Cloakwing/releases/download/v2.0.0/Cloakwing-claude-plugin-2.0.0.zip",
+                                       "sha256":  "871e0d3ff8b6fdbf4c405f8b86061ae68c7c7647c5166d85495b2f2200acb2b8"
+                                   }
+                    }
+                ]
+}

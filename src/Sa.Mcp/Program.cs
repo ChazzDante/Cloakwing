@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json.Nodes;
 using Cloakwing.Client;
 
@@ -12,6 +13,12 @@ using Cloakwing.Client;
 // ------------------------------------------------------------------------------------------------
 
 var client = new LocalServiceClient();
+
+// The engine (Sa.Host.exe) sits next to this server. A Claude plugin has no installer to start it
+// at sign-in, so this server starts it when it is not already running (the app may have started
+// one already: it is shared). Start it now, so the name model is loaded by the first tool call.
+var engine = new EngineLauncher(client);
+_ = Task.Run(engine.EnsureRunningAsync);
 
 // Tool metadata (MCP tools/list schema). See docs/05-local-service-api-and-mcp.md §4.
 var tools = new JsonArray(
@@ -143,7 +150,14 @@ async Task<JsonObject> CallToolAsync(JsonNode id, JsonObject? p)
 
     try
     {
-        var result = await handler(args);
+        JsonObject result;
+        try { result = await handler(args); }
+        catch (Exception ex) when (ex is TimeoutException or IOException)
+        {
+            // The engine was down (or had exited): start it and try once more.
+            if (!await engine.EnsureRunningAsync()) throw;
+            result = await handler(args);
+        }
         return RpcResult(id, ToolResult(result.ToJsonString(), isError: false));
     }
     catch (Exception ex) when (ex is TimeoutException or IOException)
@@ -191,6 +205,53 @@ static JsonObject Tool(string name, string description, JsonObject props, string
 
 static JsonObject Str(string description) => new() { ["type"] = "string", ["description"] = description };
 static JsonObject Bool(string description) => new() { ["type"] = "boolean", ["description"] = description };
+
+/// <summary>
+/// Starts the engine next to this server when nothing answers on the pipe. The engine is told to
+/// exit with this server (--exit-with), so closing Claude leaves nothing running. If several
+/// servers share one engine and its owner exits, the next call here starts a new one.
+/// </summary>
+public sealed class EngineLauncher(LocalServiceClient client)
+{
+    private readonly SemaphoreSlim _gate = new(1, 1);
+
+    public async Task<bool> EnsureRunningAsync()
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            if (await AnswersAsync()) return true;
+            string exe = Path.Combine(AppContext.BaseDirectory, "Sa.Host.exe");
+            if (!File.Exists(exe)) return false;
+            try
+            {
+                // Shell start: the engine must not inherit this server's stdin/stdout (the MCP channel).
+                using var _ = Process.Start(new ProcessStartInfo(exe, $"--exit-with {Environment.ProcessId}")
+                    { UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden });
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+            {
+                Console.Error.WriteLine($"[mcp] could not start the engine: {ex.Message}");
+                return false;
+            }
+            // Loading the name model takes a few seconds.
+            var deadline = DateTime.UtcNow.AddSeconds(45);
+            while (DateTime.UtcNow < deadline)
+            {
+                if (await AnswersAsync()) return true;
+                await Task.Delay(250);
+            }
+            return false;
+        }
+        finally { _gate.Release(); }
+    }
+
+    private async Task<bool> AnswersAsync()
+    {
+        try { await client.CallAsync("get_info"); return true; }
+        catch (Exception ex) when (ex is TimeoutException or IOException or InvalidOperationException) { return false; }
+    }
+}
 
 /// <summary>MCP tool handlers — thin wrappers over the local service. No engine logic here.</summary>
 public static class McpTools

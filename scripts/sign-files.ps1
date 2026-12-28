@@ -4,9 +4,6 @@
     powershell -ExecutionPolicy Bypass -File scripts\sign-files.ps1 -Path <file or folder>... <one signing method>
 
   Signing methods (choose one):
-    -TrustedSigningMetadata <metadata.json> -TrustedSigningDlib <Azure.CodeSigning.Dlib.dll>
-        Microsoft Trusted Signing (Azure). Sign in first with the Azure CLI (az login) or set the
-        AZURE_* environment variables; see docs\store-submission.md.
     -CertThumbprint <thumbprint>
         A code-signing certificate in Cert:\CurrentUser\My (for example on a USB token).
     -PfxPath <file.pfx>
@@ -19,8 +16,6 @@
 #>
 param(
   [Parameter(Mandatory)] [string[]]$Path,
-  [string]$TrustedSigningMetadata = "",
-  [string]$TrustedSigningDlib = "",
   [string]$CertThumbprint = "",
   [string]$PfxPath = "",
   [string]$TimestampUrl = "",
@@ -29,20 +24,15 @@ param(
 )
 $ErrorActionPreference = "Stop"
 
-$methods = @($TrustedSigningMetadata, $CertThumbprint, $PfxPath) | Where-Object { $_ }
-if ($methods.Count -ne 1) { throw "Choose exactly one signing method: -TrustedSigningMetadata, -CertThumbprint or -PfxPath." }
+$methods = @($CertThumbprint, $PfxPath) | Where-Object { $_ }
+if ($methods.Count -ne 1) { throw "Choose exactly one signing method: -CertThumbprint or -PfxPath." }
 
 $signtool = (Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" -ErrorAction SilentlyContinue |
              Sort-Object FullName | Select-Object -Last 1).FullName
 if (!$signtool) { throw "signtool.exe not found: install the Windows SDK (Signing Tools for Desktop Apps)." }
 
 $how = @()
-if ($TrustedSigningMetadata) {
-  if (!(Test-Path $TrustedSigningMetadata)) { throw "Trusted Signing metadata not found: $TrustedSigningMetadata" }
-  if (!(Test-Path $TrustedSigningDlib)) { throw "Trusted Signing dlib not found (Azure.CodeSigning.Dlib.dll): $TrustedSigningDlib" }
-  $how = @("/dlib", $TrustedSigningDlib, "/dmdf", $TrustedSigningMetadata)
-  if (!$TimestampUrl) { $TimestampUrl = "http://timestamp.acs.microsoft.com" }
-} elseif ($CertThumbprint) {
+if ($CertThumbprint) {
   $how = @("/sha1", $CertThumbprint)
 } else {
   if (!(Test-Path $PfxPath)) { throw "PFX not found: $PfxPath" }

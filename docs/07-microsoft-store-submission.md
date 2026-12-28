@@ -20,7 +20,7 @@ the sidebar it is not worth shipping. That work is kept on the local branch
 
 | Requirement | Status |
 |---|---|
-| The MSI **and every PE file in it** Authenticode-signed with a certificate that chains to the Microsoft Trusted Root Program. The Store does **not** re-sign MSI/EXE files. | Build ready (`-CertThumbprint`, `-PfxPath` or Trusted Signing, see §2). **Needs your certificate.** |
+| The MSI **and every PE file in it** Authenticode-signed with a certificate that chains to the Microsoft Trusted Root Program. The Store does **not** re-sign MSI/EXE files. | Build ready (`-CertThumbprint` or `-PfxPath`, see §2). **Needs your certificate.** |
 | Silent install, no installer UI (a UAC prompt is allowed). | Yes: `msiexec /i Cloakwing-<version>.msi /qn`, per-user, no admin needed. |
 | Standalone installer: nothing downloaded during setup. | Yes: models, rule packs and the .NET runtime are inside the MSI. |
 | Hosted at an **HTTPS URL that never changes after submission**; a new version gets a new URL. | **To do** (see §3). |
@@ -39,29 +39,7 @@ WiX step (25 files today: the app, engine, CLI, MCP server, Office add-in and th
 libraries; Microsoft's own .NET files are already signed) and the MSI after it, with SHA-256 and an
 RFC 3161 timestamp. `scripts/sign-files.ps1` does the work and can be run on its own.
 
-### Option A: Microsoft Trusted Signing (Azure), the cheapest trusted option
-
-1. In the Azure portal create a **Trusted Signing account** and complete **identity validation**
-   (organisation, or individual developer where offered; it takes from hours to days).
-2. Create a **Public Trust** certificate profile, and give your user the role
-   *Trusted Signing Certificate Profile Signer* on the account.
-3. Install the signing client (NuGet package `Microsoft.Trusted.Signing.Client`) and note the path of
-   `Azure.CodeSigning.Dlib.dll` (x64).
-4. Write `metadata.json` (keep it out of the repository):
-   ```json
-   { "Endpoint": "https://<region>.codesigning.azure.net/",
-     "CodeSigningAccountName": "<account>",
-     "CertificateProfileName": "<profile>" }
-   ```
-5. Sign in with the Azure CLI (`az login`), then build:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1 -Version 1.0.1 `
-     -TrustedSigningMetadata C:\signing\metadata.json `
-     -TrustedSigningDlib C:\signing\bin\x64\Azure.CodeSigning.Dlib.dll
-   ```
-   Check current pricing and eligibility on Azure before signing up.
-
-### Option B: an OV or EV code-signing certificate from a certificate authority
+### An OV or EV code-signing certificate from a certificate authority
 
 - Certificate in your store or on a USB token: `-CertThumbprint <thumbprint>`.
 - Certificate file: `-PfxPath C:\signing\cert.pfx` with the password in `SA_PFX_PASSWORD`.
