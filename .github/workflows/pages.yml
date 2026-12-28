@@ -1,7 +1,8 @@
 # Publishes the download page in site/ to GitHub Pages.
 # One-time: Settings → Pages → Build and deployment → Source: "GitHub Actions".
 # The page reads the latest release from GitHub when it loads, so it never needs redeploying for
-# a new version; this runs when site/ changes, after each release, or by hand.
+# a new version; this runs when site/ changes on main, or by hand. (Not on release: GitHub Pages
+# only accepts deploys from main, and a release runs from its tag.)
 
 name: Download page
 
@@ -9,8 +10,6 @@ on:
   push:
     branches: [main]
     paths: ['site/**', '.github/workflows/pages.yml']
-  release:
-    types: [published]
   workflow_dispatch:
 
 permissions:
