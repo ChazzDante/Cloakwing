@@ -13,7 +13,7 @@ namespace Cloakwing.App;
 internal static class ServiceManager
 {
     /// <summary>Lowest service API level this UI can work with (see JsonRpcDispatcher.ApiVersion).</summary>
-    private const int RequiredApiVersion = 6;
+    private const int RequiredApiVersion = 7;
 
     private static string ServiceExe => Path.Combine(AppContext.BaseDirectory, "Sa.Host.exe");
 

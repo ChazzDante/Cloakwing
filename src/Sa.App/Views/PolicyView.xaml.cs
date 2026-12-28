@@ -131,10 +131,77 @@ public partial class PolicyView : UserControl
         if (!Links.Open(Links.Source)) ShowSupportMessage("The source code is at " + Links.Source);
     }
 
+    // ----- Plan ----------------------------------------------------------------------------------
+
+    private string _pricingUrl = "https://api.pantelis.us/cw/";
+
+    /// <summary>Show the free allowance or the subscription.</summary>
+    private void ShowPlan(JsonObject? s, string? error)
+    {
+        if (s is null) { PlanTitle.Text = "Plan unknown"; PlanDetail.Text = error ?? "The engine is not connected."; return; }
+        _pricingUrl = (string?)s["pricing_url"] ?? _pricingUrl;
+        string plan = (string?)s["plan"] ?? "";
+        PlanTitle.Text = plan switch
+        {
+            "free" => "Free allowance",
+            "limit" => "Free allowance used",
+            "subscribed" => "Subscribed",
+            _ => "No limits in this copy",
+        };
+        PlanDetail.Text = (string?)s["message"] ?? "";
+        bool counted = plan is "free" or "limit";
+        PlanBar.Visibility = counted ? Visibility.Visible : Visibility.Collapsed;
+        if (counted)
+        {
+            PlanBar.Maximum = s["free_tokens"]?.GetValue<long>() ?? 1_000_000;
+            PlanBar.Value = s["tokens_used"]?.GetValue<long>() ?? 0;
+        }
+        bool limited = plan != "unlimited";
+        LicenceHint.Visibility = LicenceRow.Visibility = limited ? Visibility.Visible : Visibility.Collapsed;
+        RemoveLicenceButton.Visibility = plan == "subscribed" ? Visibility.Visible : Visibility.Collapsed;
+        SubscribeButton.Visibility = limited ? Visibility.Visible : Visibility.Collapsed;
+        SubscribeButton.Content = plan == "subscribed" ? "Manage" : "Subscribe";
+    }
+
+    private async Task RefreshPlanAsync()
+    {
+        var client = await _service;
+        var (status, error) = await ServiceManager.TryCallAsync(client, "licence_status");
+        ShowPlan(status, error);
+    }
+
+    private async void Activate_OnClick(object sender, RoutedEventArgs e)
+    {
+        string key = LicenceKeyBox.Text.Trim();
+        if (key.Length == 0) { LicenceMessage.Text = "Paste the licence key from your email first."; return; }
+        LicenceMessage.Text = "Checking the key...";
+        var client = await _service;
+        var (status, error) = await ServiceManager.TryCallAsync(client, "licence_activate", new JsonObject { ["key"] = key });
+        if (error is not null) { LicenceMessage.Text = error; return; }
+        LicenceKeyBox.Text = "";
+        LicenceMessage.Text = "Licence activated. Thank you!";
+        ShowPlan(status, null);
+    }
+
+    private async void RemoveLicence_OnClick(object sender, RoutedEventArgs e)
+    {
+        var client = await _service;
+        var (status, error) = await ServiceManager.TryCallAsync(client, "licence_remove");
+        LicenceMessage.Text = error ?? "Licence removed from this computer.";
+        ShowPlan(status, error);
+    }
+
+    private void Subscribe_OnClick(object sender, RoutedEventArgs e)
+    {
+        string url = SubscribeButton.Content as string == "Manage" ? "https://api.pantelis.us/cw/find" : _pricingUrl;
+        if (!Links.Open(url)) LicenceMessage.Text = "Open " + url + " in your browser.";
+    }
+
     public async Task RefreshAsync()
     {
         SelectTheme(AppSettings.Current.Theme);
 
+        _ = RefreshPlanAsync();
         var client = await _service;
         var (info, error) = await ServiceManager.TryCallAsync(client, "get_info");
 

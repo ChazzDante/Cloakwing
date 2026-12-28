@@ -2,7 +2,7 @@
   "name": "cloakwing",
   "displayName": "Cloakwing",
   "version": "{{VERSION}}",
-  "description": "Masks names, record numbers, dates of birth and other personal and health details in local files before Claude reads them. Runs entirely on your Windows PC.",
+  "description": "Masks names, record numbers, dates of birth and other personal and health details in local files before Claude reads them. Runs on your Windows PC. First 1,000,000 tokens free, then $5 a month.",
   "author": { "name": "ChazzDante", "url": "https://github.com/ChazzDante" },
   "homepage": "https://github.com/ChazzDante/Cloakwing",
   "repository": "https://github.com/ChazzDante/Cloakwing",

@@ -56,7 +56,7 @@ public sealed partial class JsonRpcDispatcher
                 ["xlsx"] = supported.Contains(".xlsx"),
                 ["pdfRedaction"] = _info.Redactor != null,
                 ["ocr"] = _info.Redactor?.UsesOcr ?? false,
-                ["licensing"] = false,
+                ["licensing"] = _info.Licence != null,
             },
         };
     }
@@ -234,6 +234,7 @@ public sealed partial class JsonRpcDispatcher
         Directory.CreateDirectory(Path.GetDirectoryName(output)!);
 
         var r = _engine.MaskFileBytes(ReadShared(source), ext, null, true, (string?)p["style"] ?? _policy.MaskStyle);
+        _outputChars = r.TextExtract?.Length ?? 0;
         File.WriteAllBytes(output, r.MaskedBytes);
         if (_engine.NameCoverage < 1.0) warnings.Add("The name check did not reach the end of the file.");
         if (!_info.VaultBacked) warnings.Add("One-way masking: this copy cannot be restored.");
@@ -248,6 +249,7 @@ public sealed partial class JsonRpcDispatcher
     {
         string text = (string?)p["text"] ?? throw new RpcException(-32602, "text required");
         var r = _engine.MaskText(text, null, true, (string?)p["style"] ?? _policy.MaskStyle);
+        _outputChars = r.MaskedText.Length;
         return new JsonObject { ["masked"] = r.MaskedText, ["sessionId"] = r.SessionId };
     }
 

@@ -21,7 +21,7 @@
     ... -PackageOnly    package the existing stage folder into the MSI (no publish)
 #>
 param(
-  [string]$Version = "2.0.0",
+  [string]$Version = "2.1.0",
   [string]$Configuration = "Release",
   [string]$CertThumbprint = "",
   [string]$PfxPath = "",

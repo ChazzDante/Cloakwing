@@ -564,7 +564,8 @@ Console.WriteLine();
     Check("vault guard: refusals are audited", guardAudit.Count == 2, guardAudit.Count.ToString());
 }
 
-// Free and open source: no plans, no daily limit. Masking many times in a row always works.
+// The plan: development copies (no licence manager) have no limits; packaged copies give the
+// first 1,000,000 tokens free, then need a signed licence key, refreshed by the online check.
 {
     var fd = new Cloakwing.Service.JsonRpcDispatcher(engine, policy, new Cloakwing.Service.ServiceInfo { VaultBacked = true });
     int ok = 0;
@@ -574,7 +575,65 @@ Console.WriteLine();
                                                                   ["params"] = new System.Text.Json.Nodes.JsonObject { ["text"] = "Patient MRN 4471-2093." } });
         if (r["result"]?["masked_text"] is not null) ok++;
     }
-    Check("free: no daily limit on masking", ok == 12, ok.ToString());
+    Check("plan: development copies have no limit", ok == 12, ok.ToString());
+}
+{
+    using var signing = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+    using var forger = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+    var pub = System.Security.Cryptography.ECDsa.Create(); pub.ImportParameters(signing.ExportParameters(false));
+    DateTime now = new DateTime(2027, 3, 1, 12, 0, 0, DateTimeKind.Utc);
+    string Key(System.Security.Cryptography.ECDsa k, DateTime exp, string lid = "TestLid00001") =>
+        Cloakwing.Licensing.LicenceKey.Sign(new Cloakwing.Licensing.LicencePayload { Plan = "monthly", Lid = lid, Iss = now, Exp = exp }, k);
+    string dir = Path.Combine(Path.GetTempPath(), "cw-plan-" + Guid.NewGuid().ToString("N"));
+    Func<byte[], byte[]> flip = b => b.Select(x => (byte)(x ^ 0x5A)).ToArray();   // stand-in for DPAPI
+    string? serverStatus = null, serverKey = null; int checks = 0;
+    Func<string, Cloakwing.Licensing.LicenceCheckResult?> check = k => { checks++; return serverStatus is null ? null : new(serverStatus, serverKey, "server says " + serverStatus); };
+    var lm = new Cloakwing.Licensing.LicenceManager(dir, flip, flip, pub, () => now, check);
+    var pd = new Cloakwing.Service.JsonRpcDispatcher(engine, policy, new Cloakwing.Service.ServiceInfo { VaultBacked = true, Licence = lm });
+    System.Text.Json.Nodes.JsonNode Call(string method, System.Text.Json.Nodes.JsonObject? p = null) =>
+        pd.Handle(new System.Text.Json.Nodes.JsonObject { ["jsonrpc"] = "2.0", ["id"] = 1, ["method"] = method, ["params"] = p ?? new() });
+
+    var st = Call("licence_status")["result"]!;
+    Check("plan: starts free with 1,000,000 tokens", (string?)st["plan"] == "free" && (long?)st["free_tokens"] == 1_000_000 && (long?)st["tokens_used"] == 0, st.ToJsonString());
+    string planText = "Patient Maria Delgado, MRN 4471-2093, seen today. " + new string('x', 350);
+    var m = Call("mask_text", new() { ["text"] = planText });
+    long used = (long)Call("licence_status")["result"]!["tokens_used"]!;
+    long expect = Cloakwing.Licensing.LicenceManager.TokensFor(((string)m["result"]!["masked_text"]!).Length);
+    Check("plan: masked output is counted at ~4 characters a token", used == expect && used > 90 && used < 120, $"{used} vs {expect}");
+    Call("scan", new() { ["text"] = planText });
+    Check("plan: scanning is not counted", (long)Call("licence_status")["result"]!["tokens_used"]! == used);
+    Check("plan: the count is kept in plan.dat, not in plain text", File.Exists(Path.Combine(dir, "plan.dat")) &&
+          !File.ReadAllText(Path.Combine(dir, "plan.dat")).Contains("Tokens"));
+
+    lm.Used(4_000_000);   // 4,000,000 characters = the rest of the allowance
+    var refused = Call("mask_text", new() { ["text"] = "MRN 4471-2093" });
+    Check("plan: masking is refused when the allowance is used", (int?)refused["error"]?["code"] == -32010 &&
+          ((string?)refused["error"]?["message"])?.Contains("free tokens on this computer") == true, refused.ToJsonString());
+    Check("plan: status says the allowance is used", (string?)Call("licence_status")["result"]!["plan"] == "limit");
+    Check("plan: a new manager on the same folder sees the same count",
+          new Cloakwing.Licensing.LicenceManager(dir, flip, flip, pub, () => now).Status().Plan == "limit");
+
+    var bad = Call("licence_activate", new() { ["key"] = Key(forger, now.AddDays(30)) });
+    Check("plan: a key signed by anyone else is refused", (int?)bad["error"]?["code"] == -32011);
+    string good = Key(signing, now.AddDays(30));
+    var tampered = Call("licence_activate", new() { ["key"] = good.Substring(0, 10) + (good[10] == 'A' ? 'B' : 'A') + good.Substring(11) });
+    Check("plan: an altered key is refused", (int?)tampered["error"]?["code"] == -32011);
+    serverStatus = "ended";
+    var ended = Call("licence_activate", new() { ["key"] = good });
+    Check("plan: a key the service says ended is refused", (int?)ended["error"]?["code"] == -32011 && ((string?)ended["error"]?["message"])?.Contains("ended") == true, ended.ToJsonString());
+    serverStatus = null;   // offline: the signature alone is enough
+    var act = Call("licence_activate", new() { ["key"] = "  " + good.Substring(0, 30) + "\n" + good.Substring(30) + " " });
+    Check("plan: a valid key activates offline (pasted across lines)", (string?)act["result"]?["plan"] == "subscribed", act.ToJsonString());
+    Check("plan: subscribers can mask", Call("mask_text", new() { ["text"] = "MRN 4471-2093" })["result"] is not null);
+
+    now = now.AddDays(30 + 8);   // past the paid date and the 7-day grace, still offline
+    Check("plan: a lapsed key stops masking after the grace", (int?)Call("mask_text", new() { ["text"] = "MRN 4471-2093" })["error"]?["code"] == -32010);
+    serverStatus = "active"; serverKey = Key(signing, now.AddDays(30));
+    var renewed = Call("mask_text", new() { ["text"] = "MRN 4471-2093" });
+    Check("plan: a renewal is picked up from the service", renewed["result"] is not null && (string?)Call("licence_status")["result"]!["plan"] == "subscribed", renewed.ToJsonString());
+    serverStatus = "ended"; serverKey = null;
+    Check("plan: the check removes an ended licence", lm.CheckNow() && lm.Status().Plan == "limit" && lm.Status().Message.Contains("server says ended"));
+    try { Directory.Delete(dir, true); } catch (IOException) { }
 }
 
 Console.WriteLine($"RESULT: {passed} passed, {failed} failed");

@@ -3,6 +3,7 @@ using Cloakwing.Audit;
 using Cloakwing.Detection;
 using Cloakwing.Document;
 using Cloakwing.Engine;
+using Cloakwing.Licensing;
 using Cloakwing.Model;
 
 namespace Cloakwing.Service;
@@ -15,7 +16,7 @@ namespace Cloakwing.Service;
 public sealed partial class JsonRpcDispatcher
 {
     /// <summary>Bumped whenever a method is added, so the desktop app can detect an older service.</summary>
-    public const int ApiVersion = 6;
+    public const int ApiVersion = 7;
 
     private readonly MaskingEngine _engine;
     private readonly Policy _policy;
@@ -30,6 +31,40 @@ public sealed partial class JsonRpcDispatcher
     }
 
     public JsonNode Handle(JsonNode request) => Handle(request, caller: null);
+
+    /// <summary>Methods that produce masked output: the free allowance counts these, nothing else.</summary>
+    private static readonly HashSet<string> OutputMethods = new(StringComparer.Ordinal) { "review_apply", "mask_text", "mask_file", "mask.text", "mask.file" };
+
+    /// <summary>Characters of masked output the request being handled produced (what the allowance counts).</summary>
+    private long _outputChars;
+
+    /// <summary>The plan, the free allowance and the licence, for the app's Plan card and the MCP tools.</summary>
+    private JsonObject LicenceStatusJson()
+    {
+        if (_info.Licence is null)
+            return new JsonObject { ["plan"] = "unlimited", ["unlimited"] = true, ["message"] = "No plan limits in this copy.", ["pricing_url"] = LicenceManager.PricingUrl };
+        var s = _info.Licence.Status();
+        return new JsonObject
+        {
+            ["plan"] = s.Plan, ["unlimited"] = s.Unlimited, ["tokens_used"] = s.TokensUsed, ["free_tokens"] = s.FreeTokens,
+            ["paid_until"] = s.PaidUntilUtc?.ToString("o"), ["licence_number"] = s.LicenceNumber, ["message"] = s.Message,
+            ["pricing_url"] = LicenceManager.PricingUrl, ["find_url"] = LicenceManager.FindUrl,
+        };
+    }
+
+    private JsonObject LicenceActivate(JsonObject p)
+    {
+        if (_info.Licence is null) throw new RpcException(-32000, "This copy has no plan limits, so it needs no licence.");
+        string key = (string?)p["key"] ?? throw new RpcException(-32602, "key required");
+        if (_info.Licence.Activate(key) is { } problem) throw new RpcException(-32011, problem);
+        return LicenceStatusJson();
+    }
+
+    private JsonObject LicenceRemove()
+    {
+        _info.Licence?.Remove();
+        return LicenceStatusJson();
+    }
 
     /// <summary>Methods that read original values out of the vault.</summary>
     private static readonly HashSet<string> VaultMethods = new(StringComparer.Ordinal) { "rehydrate", "rehydrate_file", "rehydrate.text" };
@@ -58,12 +93,19 @@ public sealed partial class JsonRpcDispatcher
             return Error(id, -32003, _info.VaultRefusal);
         }
 
+        // The free allowance: checked before masked output is made, counted after it was.
+        bool output = OutputMethods.Contains(method);
+        if (output && _info.Licence is { } plan && !plan.CanUse())
+            return Error(id, -32010, LicenceManager.LimitMessage);
+
         try
         {
             JsonObject result;
+            long outputChars;
             // The engine keeps per-session state in plain collections; serve one request at a time.
             lock (_gate)
             {
+                _outputChars = 0;
                 result = method switch
                 {
                     "mask_text" => MaskText(p),
@@ -79,9 +121,14 @@ public sealed partial class JsonRpcDispatcher
                     "review_names" => ReviewNames(p),
                     "review_feedback" => ReviewFeedback(p),
                     "review_similar" => ReviewSimilar(p),
+                    "licence_status" => LicenceStatusJson(),
+                    "licence_activate" => LicenceActivate(p),
+                    "licence_remove" => LicenceRemove(),
                     _ => Spec(method, p) ?? throw new RpcException(-32601, "method not found")
                 };
+                outputChars = _outputChars;
             }
+            if (output) _info.Licence?.Used(outputChars);
             return new JsonObject { ["jsonrpc"] = "2.0", ["id"] = id?.DeepClone(), ["result"] = result };
         }
         catch (RpcException ex)
@@ -117,6 +164,7 @@ public sealed partial class JsonRpcDispatcher
         var maskStyle = (string?)p["mask_style"] ?? _policy.MaskStyle;
 
         var r = _engine.MaskText(text, sessionId, autoApprove, maskStyle);
+        _outputChars = r.MaskedText.Length;
         return new JsonObject
         {
             ["masked_text"] = r.MaskedText,
@@ -136,6 +184,7 @@ public sealed partial class JsonRpcDispatcher
 
         var bytes = File.ReadAllBytes(path);
         var r = _engine.MaskFileBytes(bytes, ext);
+        _outputChars = r.TextExtract?.Length ?? bytes.Length;
         var outPath = Path.ChangeExtension(path, ".masked" + ext);
         File.WriteAllBytes(outPath, r.MaskedBytes);
 
@@ -488,6 +537,7 @@ public sealed partial class JsonRpcDispatcher
 
         var r = _engine.MaskReviewed(doc, spans, (string?)p["session_id"],
                                      (string?)p["mask_style"] ?? _policy.MaskStyle, name);
+        _outputChars = r.TextExtract?.Length ?? 0;
         if (outputPath is not null)
             File.WriteAllBytes(outputPath, r.MaskedBytes);
 
@@ -606,6 +656,8 @@ public sealed class ServiceInfo
     /// (development builds, the in-process Office fallback).
     /// </summary>
     public Func<string?, bool>? VaultCallerAllowed { get; init; }
+    /// <summary>The free allowance and the subscription. Null = no limits (development, tests).</summary>
+    public LicenceManager? Licence { get; init; }
     /// <summary>The message a refused caller receives.</summary>
     public string VaultRefusal { get; init; } = "Restoring is not available to this program.";
     /// <summary>Recompute the audit chain; null when the log cannot be verified.</summary>

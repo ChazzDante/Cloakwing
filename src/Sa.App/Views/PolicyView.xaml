@@ -25,6 +25,32 @@
 
             <Border Style="{StaticResource Card}" Margin="0,16,0,0">
                 <StackPanel>
+                    <TextBlock Text="PLAN" Style="{StaticResource H2}" Margin="0,0,0,8" />
+                    <DockPanel>
+                        <Button x:Name="SubscribeButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Padding="18,8"
+                                Content="Subscribe" Click="Subscribe_OnClick" VerticalAlignment="Top"
+                                ToolTip="Opens the Cloakwing plan page in your browser" />
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock x:Name="PlanTitle" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Text="Checking your plan..." />
+                            <TextBlock x:Name="PlanDetail" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <ProgressBar x:Name="PlanBar" Height="6" Maximum="1000000" Margin="0,8,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                    </DockPanel>
+                    <TextBlock x:Name="LicenceHint" Style="{StaticResource Hint}" Margin="0,14,0,6" TextWrapping="Wrap"
+                               Text="Have a licence key? Paste it here. Once a day Cloakwing sends the key, and nothing else, to api.pantelis.us to pick up renewals." />
+                    <DockPanel x:Name="LicenceRow">
+                        <Button x:Name="RemoveLicenceButton" DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Margin="6,0,0,0"
+                                Content="Remove licence" Click="RemoveLicence_OnClick" Visibility="Collapsed" />
+                        <Button DockPanel.Dock="Right" Content="Activate" Margin="8,0,0,0" Padding="16,6" Click="Activate_OnClick" />
+                        <TextBox x:Name="LicenceKeyBox" FontFamily="{StaticResource MonoFont}" FontSize="12.5" VerticalContentAlignment="Center"
+                                 ToolTip="Starts with CW1." />
+                    </DockPanel>
+                    <TextBlock x:Name="LicenceMessage" Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                <StackPanel>
                     <TextBlock Text="SUPPORT CLOAKWING" Style="{StaticResource H2}" Margin="0,0,0,8" />
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
@@ -43,9 +69,9 @@
                             </Button>
                         </StackPanel>
                         <StackPanel Margin="0,0,16,0">
-                            <TextBlock Text="Free, with no limits and no account" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="Open source, built by one person" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
                             <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,3,0,0"
-                                       Text="Every feature is unlocked and nothing phones home. If Cloakwing saves you time, a donation pays for the hours that go into it. Found a bug or want something added? Open an issue on GitHub." />
+                                       Text="The source code is public. Found a bug or want something added? Open an issue on GitHub. Donations are welcome too." />
                         </StackPanel>
                     </DockPanel>
                     <TextBlock x:Name="SupportMessage" Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap" Visibility="Collapsed" />

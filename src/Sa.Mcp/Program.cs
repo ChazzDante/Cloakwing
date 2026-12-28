@@ -38,7 +38,12 @@ var tools = new JsonArray(
         new[] { "session_id" }),
     Tool("get_policy", "Return the active policy definition and its version/fingerprint.",
         new JsonObject { ["policy"] = Str("Policy name (optional).") },
-        Array.Empty<string>()));
+        Array.Empty<string>()),
+    Tool("licence_status", "Show the Cloakwing plan on this computer: free tokens used and left (the first 1,000,000 are free), or the subscription and its paid-through date.",
+        new JsonObject(), Array.Empty<string>()),
+    Tool("activate_licence", "Activate a Cloakwing licence key (starts with CW1.) that the user pasted, for unlimited masking. Only call this with a key the user gave you in this conversation.",
+        new JsonObject { ["key"] = Str("The licence key from the user's Cloakwing email or licence page.") },
+        new[] { "key" }));
 
 var handlers = new Dictionary<string, Func<JsonNode, Task<JsonObject>>>
 {
@@ -47,6 +52,8 @@ var handlers = new Dictionary<string, Func<JsonNode, Task<JsonObject>>>
     ["rehydrate"] = a => McpTools.Rehydrate(client, a),
     ["list_detections"] = a => McpTools.ListDetections(client, a),
     ["get_policy"] = a => McpTools.GetPolicy(client, a),
+    ["licence_status"] = _ => client.CallAsync("licence_status", new JsonObject()),
+    ["activate_licence"] = a => client.CallAsync("licence_activate", new JsonObject { ["key"] = a["key"]!.GetValue<string>() }),
 };
 
 // An installed copy offers AI clients no way to restore original values: the vault is for the

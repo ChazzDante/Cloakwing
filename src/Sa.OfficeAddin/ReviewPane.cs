@@ -1748,7 +1748,22 @@ namespace Cloakwing.OfficeAddIn
             try { action(); }
             catch (Exception ex)
             {
-                if (ex is InvalidOperationException || ex is COMException) _status.Text = ex.Message;
+                if (ex is InvalidOperationException && ex.Message.Contains("free tokens on this computer"))
+                {
+                    // The free allowance is used: the copy was not made. Say so and offer the plan.
+                    _status.Text = "Cloakwing's 1,000,000 free tokens are used. Scanning, editing and restoring still work.";
+                    var answer = MessageBox.Show(
+                        "You've used Cloakwing's 1,000,000 free tokens on this computer, so the masked copy was not created.\n\n" +
+                        "Unlimited masking is $5 a month. Your licence key arrives by email; paste it in the Cloakwing app " +
+                        "(Policy & audit tab, Plan).\n\nOpen the plan page now?",
+                        "Cloakwing", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+                    if (answer == DialogResult.Yes)
+                    {
+                        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://api.pantelis.us/cw/") { UseShellExecute = true }); }
+                        catch (System.ComponentModel.Win32Exception) { }
+                    }
+                }
+                else if (ex is InvalidOperationException || ex is COMException) _status.Text = ex.Message;
                 else if (ex is Microsoft.CSharp.RuntimeBinder.RuntimeBinderException) _status.Text = "Word or Excel did not accept that: " + ex.Message;
                 else if (ex is IOException || ex is TimeoutException)
                     _status.Text = "The Cloakwing engine is not running. Open the Cloakwing app once, then try again.";

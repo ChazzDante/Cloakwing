@@ -8,9 +8,10 @@ Hide the names, record numbers and other personal details in a document before y
 ChatGPT, Claude or Copilot. Get them back when the answer comes in. All of it happens on your own
 computer.
 
-Cloakwing is free and open source. No account, no subscription, no telemetry, and no network
-calls. If it helps you out, there's a [donate button](https://github.com/sponsors/ChazzDante),
-but you never have to touch it.
+Cloakwing is open source. Your first 1,000,000 tokens of masking are free (roughly 3,000 pages),
+and after that it's [$5 a month](https://api.pantelis.us/cw/). No account, no telemetry, and your
+documents never leave your PC. The only network call is a once-a-day licence check, and only after
+you've subscribed. Details are under [Pricing](#pricing).
 
 ![Word with the Cloakwing sidebar open](docs/images/word-3-review.webp)
 
@@ -162,11 +163,26 @@ the tests and what I look for in a PR. If you find a way to get real values out 
 without going through the app, please report it privately first. [SECURITY.md](SECURITY.md) says
 how.
 
+## Pricing
+
+Every Windows user gets their first 1,000,000 tokens free. A token is about 4 characters of masked
+output, so that's around 3,000 pages. Only masking counts: scanning, editing, restoring and the
+audit log never do. The count is kept on your computer and never sent anywhere.
+
+After that, unlimited masking is [$5 a month](https://api.pantelis.us/cw/), billed through PayPal
+by Pantelis LLC. You can cancel any time and get a full refund within 14 days of any charge.
+Your licence key arrives by email. Paste it into the app (**Policy & audit** → **Plan**), or give
+it to Claude and ask it to activate your Cloakwing licence. Once a day Cloakwing sends that key to
+`api.pantelis.us` to pick up renewals. That's the only thing it sends, and only once you have a
+key. The full [terms of sale](https://api.pantelis.us/cw/terms) and
+[privacy policy](https://api.pantelis.us/cw/privacy) are on the plan page.
+
+The source is still Apache-2.0. If you build Cloakwing yourself from source, the allowance doesn't
+apply.
+
 ## Supporting it
 
-Cloakwing is an independent project, and it will stay free. If it saves you or your
-team some time and you want to say thanks, [donations](https://github.com/sponsors/ChazzDante) go
-straight into more hours on it. Starring the repo and telling a colleague helps too.
+Starring the repo and telling a colleague helps. So do bug reports.
 
 ## License
 
@@ -175,7 +191,7 @@ and ship it, at work or at home, for free. The license also gives you an explici
 The bundled pieces (ONNX Runtime, Tesseract, SQLCipher, the BERT model, Open XML
 SDK and others) keep their own licenses, listed in
 [legal/THIRD-PARTY-NOTICES.md](legal/THIRD-PARTY-NOTICES.md). The privacy policy is in
-[legal/PRIVACY-POLICY.md](legal/PRIVACY-POLICY.md). Short version: the app never sends anything
-anywhere.
+[legal/PRIVACY-POLICY.md](legal/PRIVACY-POLICY.md). Short version: your documents never leave your
+computer, and the only thing the app ever sends is your licence key, once a day, if you subscribe.
 
 Releases: [Code signing policy](CODE_SIGNING_POLICY.md)

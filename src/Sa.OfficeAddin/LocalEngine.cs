@@ -74,7 +74,23 @@ namespace Cloakwing.OfficeAddIn
                 AuditMode = "In memory (fallback inside Office)",
                 RulePackHash = policy.Fingerprint,
                 VaultBacked = false,
+                // The same free allowance and licence as the engine, so the fallback is no way around them.
+                Licence = PlanApplies()
+                    ? new Cloakwing.Licensing.LicenceManager(UserDataFolder.Resolve(),
+                        b => System.Security.Cryptography.ProtectedData.Protect(b, null, System.Security.Cryptography.DataProtectionScope.CurrentUser),
+                        b => System.Security.Cryptography.ProtectedData.Unprotect(b, null, System.Security.Cryptography.DataProtectionScope.CurrentUser))
+                    : null,
             });
+        }
+
+        /// <summary>The plan applies to installed copies (and when tests ask for it), as in the engine.</summary>
+        private static bool PlanApplies()
+        {
+            if (Environment.GetEnvironmentVariable("SA_ENFORCE_PLAN") == "1") return true;
+            string programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs");
+            string dir = Path.GetFullPath(LibraryResolver.AddinDir);
+            return dir.StartsWith(Path.Combine(programs, "Cloakwing"), StringComparison.OrdinalIgnoreCase)
+                || File.Exists(Path.Combine(dir, "vault-guard.on"));
         }
 
         /// <summary>The folder that holds "rules" and "dict": the add-in's own, or the app folder.</summary>

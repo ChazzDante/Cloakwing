@@ -1,7 +1,7 @@
 <#
   Builds Cloakwing for Claude, no installer needed:
 
-    powershell -ExecutionPolicy Bypass -File scripts\build-claude-plugin.ps1 [-Version 2.0.0]
+    powershell -ExecutionPolicy Bypass -File scripts\build-claude-plugin.ps1 [-Version 2.1.0]
 
   Produces, in installer\out:
     Cloakwing-claude-plugin-<version>.zip   a Claude plugin (Claude Code, and Cowork on this PC):
@@ -14,7 +14,7 @@
   vault-guard.on marker keeps the vault closed to AI tools wherever Claude unpacks the files.
 #>
 param(
-  [string]$Version = "2.0.0",
+  [string]$Version = "2.1.0",
   [string]$Configuration = "Release"
 )
 $ErrorActionPreference = "Stop"

@@ -119,6 +119,15 @@ Console.Error.WriteLine("  " + string.Join(" ", byType));
 
 if (command == "mask")
 {
+    // Installed copies: the same free allowance and licence as the app (plan.dat, shared).
+    Cloakwing.Licensing.LicenceManager? plan = Cloakwing.Client.VaultGuard.Enforced(AppContext.BaseDirectory)
+                                               || Environment.GetEnvironmentVariable("SA_ENFORCE_PLAN") == "1"
+        ? new Cloakwing.Licensing.LicenceManager(UserDataFolder.Resolve(),
+            b => System.Security.Cryptography.ProtectedData.Protect(b, null, System.Security.Cryptography.DataProtectionScope.CurrentUser),
+            b => System.Security.Cryptography.ProtectedData.Unprotect(b, null, System.Security.Cryptography.DataProtectionScope.CurrentUser),
+            check: Cloakwing.Licensing.LicenceService.Checker())
+        : null;
+    if (plan is not null && !plan.CanUse()) { Console.Error.WriteLine(Cloakwing.Licensing.LicenceManager.LimitMessage); return 3; }
     var spans = detections.Where(r => r.MaskByDefault)
         .Select(r => new ReviewSpan(r.Detection.Start, r.Detection.End, r.Detection.EntityType));
     var result = engine.MaskReviewed(doc, spans, null, style!, Path.GetFileName(file));
@@ -128,6 +137,7 @@ if (command == "mask")
     if (string.Equals(Path.GetFullPath(output), Path.GetFullPath(file), StringComparison.OrdinalIgnoreCase))
     { Console.Error.WriteLine("The masked copy cannot overwrite the original."); return 2; }
     File.WriteAllBytes(output, result.MaskedBytes);
+    plan?.Used(result.TextExtract?.Length ?? 0);
     Console.Error.WriteLine($"  masked {result.Detections.Count} span(s) -> {output}");
 }
 return 0;

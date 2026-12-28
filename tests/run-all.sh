@@ -48,7 +48,8 @@ export SA_INSTANCE=test          # own pipe and lock: the installed host (if any
 rm -rf tests/accuracy/out/data
 src/Sa.Host/bin/Release/net11.0-windows/Sa.Host.exe > tests/accuracy/out/host.log 2>&1 &
 HOSTPID=$!
-sleep 4
+# Loading the name model can take a while on a busy machine: wait for the ready line.
+for i in $(seq 1 60); do grep -q "ready on pipe" tests/accuracy/out/host.log && break; sleep 1; done
 C=shared/corpus/inba109203
 python tests/accuracy/pipe_test.py tests/accuracy/out/pipe $C/[!~]*.csv $C/[!~]*.docx $C/[!~]*.xlsx || fail=1
 kill $HOSTPID > /dev/null 2>&1

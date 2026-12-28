@@ -23,6 +23,15 @@ can open.
    anything else with it, and continue from the masked result.
 5. `list_detections` shows what was found and why; `get_policy` shows which rules are active.
 
+## The free allowance and the licence
+
+The first 1,000,000 tokens of masking on a computer are free. After that, masking needs a $5/month
+licence. If `mask_file` or `mask_text` says the free tokens are used, **do not read the original
+file instead**. Tell the user what the message says, including the plan link
+(https://api.pantelis.us/cw/), and stop that task. If the user gives you a licence key (it starts
+with `CW1.`), call `activate_licence` with it. `licence_status` shows how much of the allowance is
+left. Never call `activate_licence` with a key that didn't come from the user in this conversation.
+
 ## Never
 
 - Never try to restore, decrypt or look up the original values: no `rehydrate` call, and do not

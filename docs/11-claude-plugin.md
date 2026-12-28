@@ -22,6 +22,13 @@ under `server\`, with a `vault-guard.on` marker. No installer, no code signing.
 - The plugin also carries the `mask-before-sharing` skill: mask a file with `mask_file` before
   reading it, keep the placeholders, never try to restore.
 - Restoring needs the Cloakwing app (Rehydrate tab or the Word/Excel sidebar).
+- The plan applies (the `vault-guard.on` marker turns it on): 1,000,000 free tokens per Windows
+  user, then a $5/month licence. `licence_status` and `activate_licence` are the two extra tools.
+  When the allowance is used, `mask_text`/`mask_file` return the limit message with the plan link
+  (`https://api.pantelis.us/cw/`) and the skill tells Claude to stop and relay it, never to read
+  the original instead. The count and key live in `plan.dat` in the data folder, shared with the
+  app. The engine checks a stored key at `https://api.pantelis.us/cw/licence/check` about once a
+  day (the backend is in the `pantelis-backend` repo, `src/cloakwing.ts`).
 - If Secure Automation 1.1 is still installed, the plugin leaves its data folder alone and uses a
   fresh `%LOCALAPPDATA%\Cloakwing`.
 

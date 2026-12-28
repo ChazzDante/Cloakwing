@@ -24,8 +24,18 @@ Then ask Claude to summarize a document. It masks the file first and works from 
   - `list_detections` and `get_policy` explain what was found and why.
 - **A skill**, `mask-before-sharing`, that tells Claude to mask a file before reading it.
 
-The server starts Cloakwing's engine by itself and stops it when Claude closes. No installer, no
-account, no network.
+The server starts Cloakwing's engine by itself and stops it when Claude closes. No installer and no
+account, and your files never leave your PC.
+
+Two more tools cover the plan: `licence_status` and `activate_licence`.
+
+## Pricing
+
+Your first 1,000,000 tokens of masking are free, counted on your PC (a token is about 4
+characters). After that it's [$5 a month](https://api.pantelis.us/cw/). When the allowance runs
+out, Claude passes on the message with the link. Paste the licence key from your email into the
+chat and ask Claude to activate your Cloakwing licence. Once a day Cloakwing sends that key, and
+nothing else, to `api.pantelis.us` to pick up renewals.
 
 ## Getting the real values back
 
@@ -40,5 +50,6 @@ Windows 10 or 11, 64-bit. Local tools work in Claude Code and in Cowork sessions
 computer. For ordinary Claude Desktop chat, install the `.mcpb` extension from the same release
 instead.
 
-Free and open source under the Apache License 2.0. Source:
+Open source under the Apache License 2.0. Terms of sale: https://api.pantelis.us/cw/terms.
+Source:
 https://github.com/ChazzDante/Cloakwing

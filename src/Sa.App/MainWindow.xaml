@@ -156,8 +156,8 @@
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <TextBlock VerticalAlignment="Center" FontSize="12.5" TextWrapping="Wrap" Foreground="{DynamicResource Muted}">
-                            <Run Text="Cloakwing is free and open source." FontWeight="SemiBold" Foreground="{DynamicResource Ink}" />
-                            <Run Text="If it saves you time, a small donation helps keep it that way." />
+                            <Run Text="Cloakwing is open source." FontWeight="SemiBold" Foreground="{DynamicResource Ink}" />
+                            <Run Text="If it saves you time, a small donation helps too." />
                         </TextBlock>
                     </StackPanel>
                 </DockPanel>

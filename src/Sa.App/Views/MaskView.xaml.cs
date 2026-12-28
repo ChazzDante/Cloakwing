@@ -599,7 +599,18 @@ public partial class MaskView : UserControl
         {
             var client = await _service;
             var (result, error) = await ServiceManager.TryCallAsync(client, method, parameters);
-            if (error is not null) _toast(error);
+            if (error is not null && error.Contains("free tokens on this computer"))
+            {
+                // The free allowance is used: say so plainly and offer the plan, not just a toast.
+                var answer = MessageBox.Show(Window.GetWindow(this),
+                    "You've used Cloakwing's 1,000,000 free tokens on this computer, so this masked copy wasn't made. " +
+                    "Scanning, editing and restoring keep working.\n\nUnlimited masking is $5 a month. Your licence key arrives by " +
+                    "email; paste it on the Policy & audit tab under Plan.\n\nOpen the plan page now?",
+                    "Cloakwing: free allowance used", MessageBoxButton.YesNo, MessageBoxImage.Information);
+                if (answer == MessageBoxResult.Yes && !Links.Open("https://api.pantelis.us/cw/"))
+                    _toast("Open https://api.pantelis.us/cw/ in your browser.");
+            }
+            else if (error is not null) _toast(error);
             return result;
         }
         finally

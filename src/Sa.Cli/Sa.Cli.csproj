@@ -7,6 +7,9 @@
     <RootNamespace>Cloakwing.Cli</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.0" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Sa.Core\Sa.Core.csproj" />
     <ProjectReference Include="..\Sa.Documents\Sa.Documents.csproj" />
     <ProjectReference Include="..\Sa.Audit\Sa.Audit.csproj" />

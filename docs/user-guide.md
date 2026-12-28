@@ -12,7 +12,7 @@ Each step says which button to press. The **orange numbers** on the pictures sho
 - [Mask pasted text](#mask-pasted-text)
 - [Get the real values back](#get-the-real-values-back)
 - [Buttons at a glance](#buttons-at-a-glance)
-- [Free, and how to support it](#free-and-how-to-support-it)
+- [Pricing: 1,000,000 tokens free, then $5 a month](#pricing-1000000-tokens-free-then-5-a-month)
 - [Settings, privacy and limits](#settings-privacy-and-limits)
 
 ---
@@ -166,10 +166,21 @@ Keyboard: **Ctrl+O** opens a document; **Ctrl+S** and **Ctrl+Shift+S** save whil
 
 ---
 
-## Free, and how to support it
+## Pricing: 1,000,000 tokens free, then $5 a month
 
-Cloakwing is free and open source. There's no trial, no daily limit and no account; every
-feature works from the start.
+Every feature works from the start. Your first 1,000,000 tokens of masking on this computer are
+free. A token is about 4 characters of masked output, so that's roughly 3,000 pages. Scanning,
+editing, restoring and the audit log are never counted. **Policy & audit** → **Plan** shows how
+much you've used. The count stays on your computer.
+
+When the allowance is used up, Cloakwing stops making masked copies and offers the
+[plan page](https://api.pantelis.us/cw/). Unlimited masking is $5 a month through PayPal. Cancel
+any time, and get a full refund within 14 days of any charge. Your licence key arrives by email:
+paste it under **Plan** and press **Activate**. Once a day Cloakwing sends the key, and nothing
+else, to `api.pantelis.us` so renewals carry on by themselves. If you're offline, a key keeps
+working for 7 days past its paid date. Lost the email? [Find your licence](https://api.pantelis.us/cw/find).
+
+### Supporting it
 
 The strip along the bottom of the window has a **Donate** button, and so does **Policy & audit** →
 **Support Cloakwing**. Donating is optional and changes nothing in the app. If you'd rather not

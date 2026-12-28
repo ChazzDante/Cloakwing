@@ -75,6 +75,17 @@ var learned = new LearnedPatterns(dataDir,
 var engine = new MaskingEngine(packs, policy, vault, audit, ner, decision, logger: null, learned: learned);
 Console.WriteLine($"[service] NER: {(ner is null ? "disabled" : "enabled")}  audit: {audit.Count} entries on disk");
 
+// The free allowance (1,000,000 tokens) and the $5/month licence apply to installed and
+// packaged copies (plan.dat in the data folder, encrypted for this user). The online check sends
+// only the licence key, at most about once a day, and only when a key was entered.
+Cloakwing.Licensing.LicenceManager? licence = vaultGuard || Environment.GetEnvironmentVariable("SA_ENFORCE_PLAN") == "1"
+    ? new Cloakwing.Licensing.LicenceManager(dataDir,
+        b => System.Security.Cryptography.ProtectedData.Protect(b, null, System.Security.Cryptography.DataProtectionScope.CurrentUser),
+        b => System.Security.Cryptography.ProtectedData.Unprotect(b, null, System.Security.Cryptography.DataProtectionScope.CurrentUser),
+        check: Cloakwing.Licensing.LicenceService.Checker())
+    : null;
+licence?.CheckSoon();
+
 var dispatcher = new JsonRpcDispatcher(engine, policy, new ServiceInfo
 {
     NerEnabled = ner is not null,
@@ -88,6 +99,7 @@ var dispatcher = new JsonRpcDispatcher(engine, policy, new ServiceInfo
     VaultBacked = true,
     VaultCallerAllowed = vaultGuard ? caller => VaultGuard.CallerAllowed(caller, AppContext.BaseDirectory) : null,
     VaultRefusal = VaultGuard.Refusal,
+    Licence = licence,
     Redactor = null,   // PDF / image redaction is not part of this build (see IFileRedactor)
     VerifyAudit = () =>
     {
